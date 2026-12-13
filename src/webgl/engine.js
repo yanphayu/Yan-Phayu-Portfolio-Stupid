@@ -21,8 +21,8 @@ const BG_W = 512;
 const BG_H = 256;
 const INK_W = 512;
 const INK_H = 256;
-const META_W = 256;
-const META_H = 512;
+const META_W = 512;
+const META_H = 1024;
 
 export function createPortfolioScene(
   canvas,
@@ -30,7 +30,9 @@ export function createPortfolioScene(
     name = 'YAN PHAYU',
     portraitSrc = '/portrait.png',
     altPortraitSrc = '/portrait-gold-silver.png',
+    sapphirePortraitSrc = '/portrait-blue-white.png',
     initialPage = 'home',
+    initialTheme = 'gold',
   } = {}
 ) {
   const gl = canvas.getContext('webgl', {
@@ -188,6 +190,7 @@ export function createPortfolioScene(
     uNoise: gl.getUniformLocation(bgNebulaProg, 'uNoise'),
     uAspect: gl.getUniformLocation(bgNebulaProg, 'uAspect'),
     uTime: gl.getUniformLocation(bgNebulaProg, 'uTime'),
+    uTheme: gl.getUniformLocation(bgNebulaProg, 'uTheme'),
   };
   const bgFBO = createFBO(BG_W, BG_H);
 
@@ -197,8 +200,7 @@ export function createPortfolioScene(
     uBg: gl.getUniformLocation(bgBlitProg, 'uBg'),
     uRes: gl.getUniformLocation(bgBlitProg, 'uRes'),
     uMouse: gl.getUniformLocation(bgBlitProg, 'uMouse'),
-    uPulse: gl.getUniformLocation(bgBlitProg, 'uPulse'),
-    uPulsePos: gl.getUniformLocation(bgBlitProg, 'uPulsePos'),
+    uTheme: gl.getUniformLocation(bgBlitProg, 'uTheme'),
   };
 
   const textProg = createProgram(TEXT_VS, TEXT_FS);
@@ -213,6 +215,7 @@ export function createPortfolioScene(
     uAspect: gl.getUniformLocation(textProg, 'uAspect'),
     uTime: gl.getUniformLocation(textProg, 'uTime'),
     uOpacity: gl.getUniformLocation(textProg, 'uOpacity'),
+    uTheme: gl.getUniformLocation(textProg, 'uTheme'),
   };
 
   const aboutHaloProg = createProgram(FULLSCREEN_UV_VS, ABOUT_HALO_FS);
@@ -225,6 +228,7 @@ export function createPortfolioScene(
     uOpacity: gl.getUniformLocation(aboutHaloProg, 'uOpacity'),
     uBottomFade: gl.getUniformLocation(aboutHaloProg, 'uBottomFade'),
     uMouse: gl.getUniformLocation(aboutHaloProg, 'uMouse'),
+    uTheme: gl.getUniformLocation(aboutHaloProg, 'uTheme'),
   };
 
   const spiralBgProg = createProgram(FULLSCREEN_UV_VS, SPIRAL_BG_FS);
@@ -234,6 +238,7 @@ export function createPortfolioScene(
     uTime: gl.getUniformLocation(spiralBgProg, 'uTime'),
     uOpacity: gl.getUniformLocation(spiralBgProg, 'uOpacity'),
     uMouse: gl.getUniformLocation(spiralBgProg, 'uMouse'),
+    uTheme: gl.getUniformLocation(spiralBgProg, 'uTheme'),
   };
   const textTex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, textTex);
@@ -277,6 +282,7 @@ export function createPortfolioScene(
     uDPR: gl.getUniformLocation(ptProg, 'uDPR'),
     uTime: gl.getUniformLocation(ptProg, 'uTime'),
     uAlphaScale: gl.getUniformLocation(ptProg, 'uAlphaScale'),
+    uTheme: gl.getUniformLocation(ptProg, 'uTheme'),
   };
 
   const portraitProg = createProgram(PORTRAIT_VS, PORTRAIT_FS);
@@ -289,8 +295,8 @@ export function createPortfolioScene(
     uLightDir: gl.getUniformLocation(portraitProg, 'uLightDir'),
     uTime: gl.getUniformLocation(portraitProg, 'uTime'),
     uReveal: gl.getUniformLocation(portraitProg, 'uReveal'),
-    uPulse: gl.getUniformLocation(portraitProg, 'uPulse'),
     uBottomFade: gl.getUniformLocation(portraitProg, 'uBottomFade'),
+    uTheme: gl.getUniformLocation(portraitProg, 'uTheme'),
     uTex: gl.getUniformLocation(portraitProg, 'uTex'),
     uTexAlt: gl.getUniformLocation(portraitProg, 'uTexAlt'),
     uInk: gl.getUniformLocation(portraitProg, 'uInk'),
@@ -339,7 +345,7 @@ export function createPortfolioScene(
     return tex;
   }
 
-  const portrait = { ready: false, altReady: false, w: 682, h: 1024, loadedAt: 0 };
+  const portrait = { ready: false, altReady: false, sapphireReady: false, w: 682, h: 1024, loadedAt: 0 };
   const portraitTex = loadPortraitTexture(portraitSrc, (image, tex) => {
     portrait.w = image.naturalWidth || 682;
     portrait.h = image.naturalHeight || 1024;
@@ -349,6 +355,9 @@ export function createPortfolioScene(
   });
   const portraitAltTex = loadPortraitTexture(altPortraitSrc, () => {
     portrait.altReady = true;
+  });
+  const portraitSapphireTex = loadPortraitTexture(sapphirePortraitSrc, () => {
+    portrait.sapphireReady = true;
   });
 
   // ---------- HiDPI typography & ambient dust ----------
@@ -479,7 +488,6 @@ export function createPortfolioScene(
   // ---------- interaction ----------
   const mouse = { x: -9999, y: -9999, sx: -9999, sy: -9999, active: false };
   const lightDir = { tx: 0, ty: 0, x: 0, y: 0 };
-  const pulse = { val: 0, x: 0, y: 0 };
   const inkCursor = { u: -10, v: -10, pu: -10, pv: -10, hasPrev: false, splash: 0, liveFrames: 0 };
 
   function updateLightTarget(cx, cy) {
@@ -499,11 +507,6 @@ export function createPortfolioScene(
     mouse.y = e.clientY;
     mouse.active = true;
     updateLightTarget(e.clientX, e.clientY);
-    pulse.val = 1.0;
-    pulse.x = e.clientX;
-    pulse.y = e.clientY;
-    inkCursor.splash = 1.0;
-    inkCursor.liveFrames = 240;
   };
 
   const onPointerLeave = () => {
@@ -526,6 +529,8 @@ export function createPortfolioScene(
 
   // ---------- calm, instant, zero-fade, 60fps page stage (gentle portrait glide only between Home <-> About) ----------
   let currentPageName = initialPage;
+  let currentThemeVal = initialTheme === 'sapphire' ? 1.0 : 0.0;
+  let forceBgRedraw = true;
   let layout = initialPage === 'about' ? 1 : 0;
   let layoutFrom = layout;
   let layoutTo = layout;
@@ -708,7 +713,11 @@ export function createPortfolioScene(
   function drawAmbientRange(offset, num, time, alphaScale) {
     if (num <= 0) return;
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
+    if (currentThemeVal > 0.5) {
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    } else {
+      gl.blendFunc(gl.ONE, gl.ONE);
+    }
     gl.useProgram(ptProg);
     gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf);
     gl.enableVertexAttribArray(ptLoc.aPos);
@@ -719,6 +728,7 @@ export function createPortfolioScene(
     gl.uniform1f(ptLoc.uDPR, DPR);
     gl.uniform1f(ptLoc.uTime, time);
     gl.uniform1f(ptLoc.uAlphaScale, alphaScale);
+    gl.uniform1f(ptLoc.uTheme, currentThemeVal);
     gl.drawArrays(gl.POINTS, offset, num);
     gl.disableVertexAttribArray(ptLoc.aPos);
     gl.disableVertexAttribArray(ptLoc.aSeed);
@@ -748,7 +758,6 @@ export function createPortfolioScene(
     }
     lightDir.x += (lightDir.tx - lightDir.x) * 0.07 * dt;
     lightDir.y += (lightDir.ty - lightDir.y) * 0.07 * dt;
-    pulse.val = Math.max(0, pulse.val - 0.022 * dt);
 
     // Gentle layout glide only when switching directly between Home <-> About
     if (layoutAnim) {
@@ -765,8 +774,9 @@ export function createPortfolioScene(
     const rect = showPortrait ? getPortraitState(layout) : null;
     const currentInkTex = updateInkFBO(time, dt, viewAspect, showPortrait);
 
-    // 1a. Calm silky Gold x Silver nebula updated into 512x256 FBO (every 2nd frame for locked 60fps!)
-    if ((frameIndex & 1) === 1) {
+    // 1a. Calm silky nebula updated into 512x256 FBO (every 2nd frame for locked 60fps, or immediately on theme switch!)
+    if (forceBgRedraw || (frameIndex & 1) === 1) {
+      forceBgRedraw = false;
       gl.bindFramebuffer(gl.FRAMEBUFFER, bgFBO.fbo);
       gl.viewport(0, 0, BG_W, BG_H);
       gl.disable(gl.BLEND);
@@ -776,6 +786,7 @@ export function createPortfolioScene(
       gl.uniform1i(bgNebulaLoc.uNoise, 0);
       gl.uniform1f(bgNebulaLoc.uAspect, viewAspect);
       gl.uniform1f(bgNebulaLoc.uTime, time);
+      gl.uniform1f(bgNebulaLoc.uTheme, currentThemeVal);
       gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
       gl.enableVertexAttribArray(bgNebulaLoc.aPos);
       gl.vertexAttribPointer(bgNebulaLoc.aPos, 2, gl.FLOAT, false, 0, 0);
@@ -785,7 +796,7 @@ export function createPortfolioScene(
       gl.viewport(0, 0, canvas.width, canvas.height);
     }
 
-    // 1b. Full-screen composite of nebula + cursor glow + shockwave + vignette
+    // 1b. Full-screen composite of nebula + cursor glow + vignette
     gl.disable(gl.BLEND);
     gl.useProgram(bgBlitProg);
     gl.activeTexture(gl.TEXTURE0);
@@ -795,8 +806,7 @@ export function createPortfolioScene(
     const gx = mouse.sx < -999 ? canvas.width / 2 : mouse.sx * DPR;
     const gy = mouse.sy < -999 ? canvas.height / 2 : canvas.height - mouse.sy * DPR;
     gl.uniform2f(bgBlitLoc.uMouse, gx, gy);
-    gl.uniform1f(bgBlitLoc.uPulse, pulse.val);
-    gl.uniform2f(bgBlitLoc.uPulsePos, pulse.x * DPR, canvas.height - pulse.y * DPR);
+    gl.uniform1f(bgBlitLoc.uTheme, currentThemeVal);
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
     gl.enableVertexAttribArray(bgBlitLoc.aPos);
     gl.vertexAttribPointer(bgBlitLoc.aPos, 2, gl.FLOAT, false, 0, 0);
@@ -810,7 +820,7 @@ export function createPortfolioScene(
     // 2. Background ambient dust
     drawAmbientRange(0, BG_AMBIENT, time, 0.75);
 
-    // 3. Solid monumental Gold x Silver "YAN PHAYU" typography (Home only — clean instant cut, zero fade!)
+    // 3. Solid monumental "YAN PHAYU" typography (Home only — clean instant cut, zero fade!)
     if (isHome) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -832,6 +842,7 @@ export function createPortfolioScene(
       gl.uniform1f(textLoc.uAspect, viewAspect);
       gl.uniform1f(textLoc.uTime, time);
       gl.uniform1f(textLoc.uOpacity, 1.0);
+      gl.uniform1f(textLoc.uTheme, currentThemeVal);
       gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
       gl.enableVertexAttribArray(textLoc.aPos);
       gl.vertexAttribPointer(textLoc.aPos, 2, gl.FLOAT, false, 0, 0);
@@ -839,10 +850,14 @@ export function createPortfolioScene(
       gl.disableVertexAttribArray(textLoc.aPos);
     }
 
-    // 3b. Precision WebGL Gold x Silver orbital astrolabe halo (About only — clean, crisp, zero fade!)
+    // 3b. Precision WebGL orbital astrolabe halo (About only — clean, crisp, zero fade!)
     if (isAbout && rect) {
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
+      if (currentThemeVal > 0.5) {
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      } else {
+        gl.blendFunc(gl.ONE, gl.ONE);
+      }
       gl.useProgram(aboutHaloProg);
       gl.uniform2f(aboutHaloLoc.uRes, canvas.width, canvas.height);
       gl.uniform2f(aboutHaloLoc.uCenter, rect.haloX, rect.haloY);
@@ -851,6 +866,7 @@ export function createPortfolioScene(
       gl.uniform1f(aboutHaloLoc.uOpacity, rect.haloAlpha);
       gl.uniform1f(aboutHaloLoc.uBottomFade, rect.bottomFade);
       gl.uniform2f(aboutHaloLoc.uMouse, gx, gy);
+      gl.uniform1f(aboutHaloLoc.uTheme, currentThemeVal);
       gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
       gl.enableVertexAttribArray(aboutHaloLoc.aPos);
       gl.vertexAttribPointer(aboutHaloLoc.aPos, 2, gl.FLOAT, false, 0, 0);
@@ -858,15 +874,20 @@ export function createPortfolioScene(
       gl.disableVertexAttribArray(aboutHaloLoc.aPos);
     }
 
-    // 3c. Subtle WebGL logarithmic Gold x Silver spiral vortex (Projects only)
+    // 3c. Subtle WebGL logarithmic spiral vortex (Projects only)
     if (isProjects) {
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
+      if (currentThemeVal > 0.5) {
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      } else {
+        gl.blendFunc(gl.ONE, gl.ONE);
+      }
       gl.useProgram(spiralBgProg);
       gl.uniform2f(spiralBgLoc.uRes, canvas.width, canvas.height);
       gl.uniform1f(spiralBgLoc.uTime, time);
       gl.uniform1f(spiralBgLoc.uOpacity, 1.0);
       gl.uniform2f(spiralBgLoc.uMouse, gx, gy);
+      gl.uniform1f(spiralBgLoc.uTheme, currentThemeVal);
       gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
       gl.enableVertexAttribArray(spiralBgLoc.aPos);
       gl.vertexAttribPointer(spiralBgLoc.aPos, 2, gl.FLOAT, false, 0, 0);
@@ -874,9 +895,12 @@ export function createPortfolioScene(
       gl.disableVertexAttribArray(spiralBgLoc.aPos);
     }
 
-    // 4. Portrait with Liquid Glass Ink Hover (Home & About only — clean instant cut away on Projects/Contact/Copyright!)
+    // 4. Portrait with Liquid Glass Ink Hover (Home & About only)
     if (portrait.ready && showPortrait && rect) {
       const reveal = rect.opacity;
+      const isSapphire = currentThemeVal > 0.5;
+      const activeAltTex = isSapphire ? portraitSapphireTex : portraitAltTex;
+      const activeAltReady = isSapphire ? portrait.sapphireReady : portrait.altReady;
 
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -887,7 +911,7 @@ export function createPortfolioScene(
       gl.uniform1i(portraitLoc.uTex, 0);
 
       gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, portraitAltTex);
+      gl.bindTexture(gl.TEXTURE_2D, activeAltTex);
       gl.uniform1i(portraitLoc.uTexAlt, 1);
 
       gl.activeTexture(gl.TEXTURE2);
@@ -902,7 +926,7 @@ export function createPortfolioScene(
       gl.bindTexture(gl.TEXTURE_2D, noiseTex);
       gl.uniform1i(portraitLoc.uNoise, 4);
 
-      gl.uniform1f(portraitLoc.uAltReady, portrait.altReady ? 1.0 : 0.0);
+      gl.uniform1f(portraitLoc.uAltReady, activeAltReady ? 1.0 : 0.0);
       gl.uniform2f(portraitLoc.uRes, W, H);
       gl.uniform4f(portraitLoc.uRect, rect.cx, rect.cy, rect.w * 0.5, rect.h * 0.5);
       gl.uniform1f(portraitLoc.uAspect, viewAspect);
@@ -910,8 +934,8 @@ export function createPortfolioScene(
       gl.uniform2f(portraitLoc.uLightDir, lightDir.x, lightDir.y);
       gl.uniform1f(portraitLoc.uTime, time);
       gl.uniform1f(portraitLoc.uReveal, reveal);
-      gl.uniform1f(portraitLoc.uPulse, pulse.val);
       gl.uniform1f(portraitLoc.uBottomFade, rect.bottomFade);
+      gl.uniform1f(portraitLoc.uTheme, currentThemeVal);
 
       gl.bindBuffer(gl.ARRAY_BUFFER, portraitQuadBuf);
       gl.enableVertexAttribArray(portraitLoc.aUV);
@@ -960,6 +984,12 @@ export function createPortfolioScene(
         layoutTo = layout;
         layoutAnim = false;
       }
+    },
+    setTheme(nextTheme) {
+      const nextVal = nextTheme === 'sapphire' ? 1.0 : 0.0;
+      if (nextVal === currentThemeVal) return;
+      currentThemeVal = nextVal;
+      forceBgRedraw = true;
     },
     destroy() {
       disposed = true;

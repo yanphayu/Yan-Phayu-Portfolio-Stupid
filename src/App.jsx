@@ -1,5 +1,6 @@
 import Navbar from './components/Navbar.jsx';
 import HeroCanvas from './components/HeroCanvas.jsx';
+import IntroCurtain from './components/IntroCurtain.jsx';
 import HomePage from './pages/HomePage.jsx';
 import AboutPage from './pages/AboutPage.jsx';
 import SkillsPage from './pages/SkillsPage.jsx';
@@ -7,6 +8,7 @@ import ProjectsPage from './pages/ProjectsPage.jsx';
 import ContactPage from './pages/ContactPage.jsx';
 import CopyrightPage from './pages/CopyrightPage.jsx';
 import { useRouter } from './router.jsx';
+import { useTheme } from './theme.jsx';
 
 function renderPageComponent(page) {
   switch (page) {
@@ -27,6 +29,7 @@ function renderPageComponent(page) {
 
 export default function App() {
   const { page, navSeq } = useRouter();
+  const { theme } = useTheme();
 
   return (
     <>
@@ -34,7 +37,9 @@ export default function App() {
         name="YAN PHAYU"
         portraitSrc="/portrait.png"
         altPortraitSrc="/portrait-gold-silver.png"
+        sapphirePortraitSrc="/portrait-blue-white.png"
         page={page}
+        theme={theme}
       />
       <Navbar />
 
@@ -43,6 +48,7 @@ export default function App() {
           {renderPageComponent(page)}
         </div>
       </div>
+      <IntroCurtain />
     </>
   );
 }

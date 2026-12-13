@@ -5,11 +5,14 @@ export default function HeroCanvas({
   name = 'YAN PHAYU',
   portraitSrc = '/portrait.png',
   altPortraitSrc = '/portrait-gold-silver.png',
+  sapphirePortraitSrc = '/portrait-blue-white.png',
   page = 'home',
+  theme = 'gold',
 }) {
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
   const initialPageRef = useRef(page);
+  const initialThemeRef = useRef(theme);
   const [webglUnsupported, setWebglUnsupported] = useState(false);
 
   useEffect(() => {
@@ -20,7 +23,9 @@ export default function HeroCanvas({
       name,
       portraitSrc,
       altPortraitSrc,
+      sapphirePortraitSrc,
       initialPage: initialPageRef.current,
+      initialTheme: initialThemeRef.current,
     });
 
     if (!scene) {
@@ -34,12 +39,17 @@ export default function HeroCanvas({
       sceneRef.current = null;
       scene.destroy();
     };
-  }, [name, portraitSrc, altPortraitSrc]);
+  }, [name, portraitSrc, altPortraitSrc, sapphirePortraitSrc]);
 
   useEffect(() => {
     initialPageRef.current = page;
     sceneRef.current?.setPage(page);
   }, [page]);
+
+  useEffect(() => {
+    initialThemeRef.current = theme;
+    sceneRef.current?.setTheme(theme);
+  }, [theme]);
 
   if (webglUnsupported) {
     return <h1 className="hero-fallback">{name}</h1>;

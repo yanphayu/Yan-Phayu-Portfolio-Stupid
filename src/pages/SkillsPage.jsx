@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ArrowIcon from '../components/ArrowIcon.jsx';
 import { SKILLS_COLLECTION } from '../data/skills.js';
+import { useTheme } from '../theme.jsx';
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
@@ -56,8 +57,17 @@ function quatRotateVec(q, v) {
   };
 }
 
-function SkillGlyph({ type, id, large = false }) {
+function SkillGlyph({ type, id, large = false, isLight = false }) {
   const gradId = `sk-${id}`;
+  const stop1 = isLight ? '#ffffff' : '#e2e8f4';
+  const stop2 = isLight ? '#cde3fc' : '#f5e6c4';
+  const stop3 = isLight ? '#78b0f2' : '#f4be4c';
+  const dotMain = isLight ? '#9ac6fa' : '#f4be4c';
+  const fillTint = isLight ? 'rgba(136, 186, 246, 0.20)' : 'rgba(244, 190, 76, 0.16)';
+  const glow1 = isLight ? '#5a98e6' : '#f4be4c';
+  const glow2 = isLight ? '#9ac4f5' : '#d8e2f0';
+  const glowEnd = isLight ? '#0c1a30' : '#060608';
+
   return (
     <svg
       className={large ? 'skill-detail-svg' : 'sphere-tile-svg'}
@@ -67,14 +77,14 @@ function SkillGlyph({ type, id, large = false }) {
     >
       <defs>
         <linearGradient id={gradId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="120" y2="90">
-          <stop offset="0%" stopColor="#e2e8f4" stopOpacity="0.96" />
-          <stop offset="50%" stopColor="#f5e6c4" stopOpacity="0.88" />
-          <stop offset="100%" stopColor="#f4be4c" stopOpacity="0.96" />
+          <stop offset="0%" stopColor={stop1} stopOpacity="0.96" />
+          <stop offset="50%" stopColor={stop2} stopOpacity="0.90" />
+          <stop offset="100%" stopColor={stop3} stopOpacity="0.96" />
         </linearGradient>
         <radialGradient id={`${gradId}-bg`} cx="50%" cy="50%" r="54%">
-          <stop offset="0%" stopColor="#f4be4c" stopOpacity="0.18" />
-          <stop offset="60%" stopColor="#d8e2f0" stopOpacity="0.04" />
-          <stop offset="100%" stopColor="#060608" stopOpacity="0" />
+          <stop offset="0%" stopColor={glow1} stopOpacity={isLight ? '0.22' : '0.18'} />
+          <stop offset="60%" stopColor={glow2} stopOpacity="0.05" />
+          <stop offset="100%" stopColor={glowEnd} stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -84,7 +94,7 @@ function SkillGlyph({ type, id, large = false }) {
         <g stroke={`url(#${gradId})`} strokeWidth="1.5" strokeLinecap="round">
           <path d="M77 28 A24 24 0 1 0 77 62" strokeOpacity="0.92" />
           <path d="M70 35 A15 15 0 1 0 70 55" strokeWidth="1" strokeOpacity="0.48" />
-          <circle cx="62" cy="45" r="2.8" fill="#f4be4c" stroke="none" />
+          <circle cx="62" cy="45" r="2.8" fill={dotMain} stroke="none" />
         </g>
       )}
 
@@ -113,7 +123,7 @@ function SkillGlyph({ type, id, large = false }) {
           <polygon points="60,16 86,30 86,60 60,74 34,60 34,30" strokeOpacity="0.88" />
           <polyline points="34,30 60,44 86,30" strokeOpacity="0.65" />
           <line x1="60" y1="44" x2="60" y2="74" strokeOpacity="0.65" />
-          <circle cx="60" cy="44" r="2.6" fill="#f4be4c" stroke="none" />
+          <circle cx="60" cy="44" r="2.6" fill={dotMain} stroke="none" />
         </g>
       )}
 
@@ -122,7 +132,7 @@ function SkillGlyph({ type, id, large = false }) {
           <ellipse cx="60" cy="45" rx="30" ry="12" strokeOpacity="0.78" />
           <ellipse cx="60" cy="45" rx="30" ry="12" transform="rotate(60 60 45)" strokeOpacity="0.68" />
           <ellipse cx="60" cy="45" rx="30" ry="12" transform="rotate(120 60 45)" strokeOpacity="0.68" />
-          <circle cx="60" cy="45" r="4" fill="#f4be4c" stroke="none" />
+          <circle cx="60" cy="45" r="4" fill={dotMain} stroke="none" />
         </g>
       )}
 
@@ -130,7 +140,7 @@ function SkillGlyph({ type, id, large = false }) {
         <g stroke={`url(#${gradId})`} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="28,22 60,72 92,22" strokeOpacity="0.92" />
           <polyline points="41,22 60,52 79,22" strokeOpacity="0.68" />
-          <circle cx="60" cy="30" r="2.6" fill="#f4be4c" stroke="none" />
+          <circle cx="60" cy="30" r="2.6" fill={dotMain} stroke="none" />
         </g>
       )}
 
@@ -138,7 +148,7 @@ function SkillGlyph({ type, id, large = false }) {
         <g stroke={`url(#${gradId})`} strokeWidth="1.25">
           <path d="M60 14 L67 38 L91 45 L67 52 L60 76 L53 52 L29 45 L53 38 Z" strokeOpacity="0.9" />
           <circle cx="60" cy="45" r="22" strokeWidth="0.85" strokeDasharray="3 4" strokeOpacity="0.45" />
-          <circle cx="60" cy="45" r="2.6" fill="#f4be4c" stroke="none" />
+          <circle cx="60" cy="45" r="2.6" fill={dotMain} stroke="none" />
         </g>
       )}
 
@@ -157,7 +167,7 @@ function SkillGlyph({ type, id, large = false }) {
           <line x1="70" y1="19" x2="70" y2="71" strokeOpacity="0.42" />
           <line x1="30" y1="36" x2="90" y2="36" strokeOpacity="0.42" />
           <line x1="30" y1="54" x2="90" y2="54" strokeOpacity="0.42" />
-          <rect x="50" y="36" width="20" height="18" fill="rgba(244,190,76,0.16)" strokeOpacity="0.95" />
+          <rect x="50" y="36" width="20" height="18" fill={fillTint} strokeOpacity="0.95" />
         </g>
       )}
 
@@ -165,7 +175,7 @@ function SkillGlyph({ type, id, large = false }) {
         <g stroke={`url(#${gradId})`} strokeWidth="1.2">
           <rect x="26" y="20" width="68" height="50" rx="4" strokeOpacity="0.62" />
           <rect x="33" y="28" width="16" height="34" rx="2" strokeOpacity="0.88" />
-          <rect x="52" y="28" width="16" height="34" rx="2" fill="rgba(244,190,76,0.12)" strokeOpacity="0.94" />
+          <rect x="52" y="28" width="16" height="34" rx="2" fill={fillTint} strokeOpacity="0.94" />
           <rect x="71" y="28" width="16" height="34" rx="2" strokeOpacity="0.88" />
         </g>
       )}
@@ -174,7 +184,7 @@ function SkillGlyph({ type, id, large = false }) {
         <g stroke={`url(#${gradId})`} strokeWidth="1.25">
           <path d="M22 36 C38 18, 52 54, 68 36 S92 22, 98 38" strokeOpacity="0.92" />
           <path d="M22 50 C38 32, 52 68, 68 50 S92 36, 98 52" strokeOpacity="0.55" />
-          <circle cx="60" cy="45" r="2.6" fill="#f4be4c" stroke="none" />
+          <circle cx="60" cy="45" r="2.6" fill={dotMain} stroke="none" />
         </g>
       )}
 
@@ -191,8 +201,8 @@ function SkillGlyph({ type, id, large = false }) {
           <ellipse cx="60" cy="24" rx="24" ry="8" strokeOpacity="0.92" />
           <path d="M36 24 V60 C36 65, 84 65, 84 60 V24" strokeOpacity="0.72" />
           <path d="M36 42 C36 47, 84 47, 84 42" strokeOpacity="0.5" />
-          <polygon points="60,34 69,43 60,52 51,43" fill="rgba(244,190,76,0.16)" strokeOpacity="0.94" />
-          <circle cx="60" cy="43" r="2" fill="#f4be4c" stroke="none" />
+          <polygon points="60,34 69,43 60,52 51,43" fill={fillTint} strokeOpacity="0.94" />
+          <circle cx="60" cy="43" r="2" fill={dotMain} stroke="none" />
         </g>
       )}
 
@@ -212,6 +222,8 @@ function wrapIndex(i, n) {
 }
 
 export default function SkillsPage() {
+  const { theme } = useTheme();
+  const isLight = theme === 'sapphire';
   const N = SKILLS_COLLECTION.length;
   const basePoints = useMemo(() => buildFibonacciPoints(N), [N]);
 
@@ -453,7 +465,7 @@ export default function SkillsPage() {
                 <span className="sphere-tile-cat">{skill.category}</span>
               </div>
               <div className="sphere-tile-glyph">
-                <SkillGlyph type={skill.glyph} id={skill.id} />
+                <SkillGlyph type={skill.glyph} id={skill.id} isLight={isLight} />
               </div>
               <div className="sphere-tile-foot">
                 <h2 className="sphere-tile-name">{skill.name}</h2>
@@ -484,7 +496,7 @@ export default function SkillsPage() {
           <div className="project-detail-layout" key={selected.id}>
             <div className="project-detail-visual">
               <div className="project-detail-frame skill-detail-frame">
-                <SkillGlyph type={selected.glyph} id={`${selected.id}-detail`} large />
+                <SkillGlyph type={selected.glyph} id={`${selected.id}-detail`} large isLight={isLight} />
                 <span className="spiral-plate-num">{selected.num}</span>
                 <span className="spiral-plate-year">{selected.category}</span>
               </div>

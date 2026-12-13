@@ -17,6 +17,7 @@ export const BG_NEBULA_FS = `${PREC}
 uniform sampler2D uNoise;
 uniform float uAspect;
 uniform float uTime;
+uniform float uTheme;
 varying vec2 vUV;
 void main() {
   vec2 p = (vUV - 0.5) * vec2(uAspect, 1.0);
@@ -29,15 +30,22 @@ void main() {
   vec2 r = n2.rg;
   vec4 n3 = texture2D(uNoise, baseUV * 1.3 + r * 0.38 + vec2(t * 0.4, t * 0.3));
   float f = n3.r * 0.72 + n3.b * 0.28;
-
-  vec3 col = mix(vec3(0.022, 0.022, 0.026), vec3(0.16, 0.17, 0.21), smoothstep(0.18, 0.84, f));
-  col = mix(col, vec3(0.30, 0.33, 0.38), smoothstep(0.32, 0.90, q.x) * 0.44);
-  col = mix(col, vec3(0.46, 0.33, 0.11), smoothstep(0.30, 0.88, r.y) * 0.50);
-  col += vec3(0.52, 0.37, 0.12) * smoothstep(0.46, 0.90, q.y * r.x) * 0.52;
-
   float centerGlow = exp(-dot(p * vec2(0.85, 1.15), p * vec2(0.85, 1.15)) * 2.3);
-  col += vec3(0.13, 0.11, 0.085) * centerGlow;
 
+  vec3 darkCol = mix(vec3(0.022, 0.022, 0.026), vec3(0.16, 0.17, 0.21), smoothstep(0.18, 0.84, f));
+  darkCol = mix(darkCol, vec3(0.30, 0.33, 0.38), smoothstep(0.32, 0.90, q.x) * 0.44);
+  darkCol = mix(darkCol, vec3(0.46, 0.33, 0.11), smoothstep(0.30, 0.88, r.y) * 0.50);
+  darkCol += vec3(0.52, 0.37, 0.12) * smoothstep(0.46, 0.90, q.y * r.x) * 0.52;
+  darkCol += vec3(0.13, 0.11, 0.085) * centerGlow;
+
+  // White x Soft Dark Blue silk liquid nebula
+  vec3 lightCol = mix(vec3(0.965, 0.976, 0.994), vec3(0.76, 0.835, 0.925), smoothstep(0.16, 0.84, f));
+  lightCol = mix(lightCol, vec3(0.36, 0.49, 0.67), smoothstep(0.34, 0.90, q.x) * 0.44);
+  lightCol = mix(lightCol, vec3(0.12, 0.22, 0.39), smoothstep(0.38, 0.90, r.y) * 0.46);
+  lightCol = mix(lightCol, vec3(0.09, 0.18, 0.34), smoothstep(0.52, 0.92, q.y * r.x) * 0.36);
+  lightCol = mix(lightCol, vec3(0.97, 0.982, 0.998), centerGlow * 0.52);
+
+  vec3 col = mix(darkCol, lightCol, uTheme);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -45,25 +53,21 @@ export const BG_BLIT_FS = `${PREC}
 uniform sampler2D uBg;
 uniform vec2 uRes;
 uniform vec2 uMouse;
-uniform float uPulse;
-uniform vec2 uPulsePos;
+uniform float uTheme;
 varying vec2 vUV;
 void main() {
   vec3 col = texture2D(uBg, vUV).rgb;
   vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
   vec2 m = (uMouse - 0.5 * uRes) / uRes.y;
-  col += vec3(0.25, 0.20, 0.12) * exp(-length(p - m) * 3.4) * 0.72;
-
-  if (uPulse > 0.001) {
-    vec2 pp = (uPulsePos - 0.5 * uRes) / uRes.y;
-    float dist = length(p - pp);
-    float ring = exp(-pow((dist - (1.0 - uPulse) * 0.85) * 14.0, 2.0));
-    col += vec3(1.0, 0.82, 0.40) * ring * uPulse * 0.48;
-  }
-
+  float glow = exp(-length(p - m) * 3.4);
   vec2 vc = vUV - 0.5;
-  col *= 1.0 - 0.75 * dot(vc, vc);
-  gl_FragColor = vec4(col, 1.0);
+  float vig = dot(vc, vc);
+
+  vec3 darkOut = (col + vec3(0.25, 0.20, 0.12) * glow * 0.72) * (1.0 - 0.75 * vig);
+  vec3 lightOut = mix(col, vec3(0.985, 0.992, 1.0), glow * 0.26);
+  lightOut = mix(lightOut, vec3(0.15, 0.25, 0.42), vig * 0.42);
+
+  gl_FragColor = vec4(mix(darkOut, lightOut, uTheme), 1.0);
 }`;
 
 export const TEXT_VS = `${PREC}
@@ -84,6 +88,7 @@ uniform vec2 uLightDir;
 uniform float uAspect;
 uniform float uTime;
 uniform float uOpacity;
+uniform float uTheme;
 varying vec2 vUV;
 
 float glassHeight(vec2 uv) {
@@ -97,13 +102,22 @@ vec3 brushedMetalColor(vec2 uv) {
   vec3 silver = vec3(0.86, 0.89, 0.94);
   vec3 champagne = vec3(0.95, 0.89, 0.76);
   vec3 gold = vec3(0.96, 0.76, 0.34);
-  vec3 col = mix(silver, champagne, smoothstep(0.05, 0.52, sweep));
-  col = mix(col, gold, smoothstep(0.48, 0.96, sweep));
+  vec3 darkMetal = mix(silver, champagne, smoothstep(0.05, 0.52, sweep));
+  darkMetal = mix(darkMetal, gold, smoothstep(0.48, 0.96, sweep));
+
+  vec3 deepNavy = vec3(0.065, 0.135, 0.265);
+  vec3 royalSlate = vec3(0.13, 0.255, 0.455);
+  vec3 iceSteel = vec3(0.27, 0.43, 0.64);
+  vec3 lightMetal = mix(deepNavy, royalSlate, smoothstep(0.05, 0.52, sweep));
+  lightMetal = mix(lightMetal, iceSteel, smoothstep(0.48, 0.96, sweep));
+
+  vec3 col = mix(darkMetal, lightMetal, uTheme);
   col *= mix(1.06, 0.84, smoothstep(0.24, 0.58, uv.y));
   float grain = texture2D(uNoise, vec2(uv.x * 0.8, uv.y * 12.0)).a;
   col *= 0.94 + grain * 0.12;
   float band = sin((uv.x * 3.8 - uv.y * 1.4) - uTime * 0.42);
-  col += vec3(1.0, 0.97, 0.90) * pow(max(band, 0.0), 7.0) * 0.24;
+  vec3 sheenCol = mix(vec3(1.0, 0.97, 0.90), vec3(0.82, 0.92, 1.0), uTheme);
+  col += sheenCol * pow(max(band, 0.0), 7.0) * 0.24;
   return col;
 }
 
@@ -151,7 +165,12 @@ void main() {
 
       if (finalA > 0.004) {
         vec2 bgUV = clamp(vec2(uv.x, 1.0 - uv.y) + N.xy * 0.045, 0.0, 1.0);
-        vec3 refractedBg = texture2D(uBg, bgUV).rgb * 1.45 + vec3(0.06, 0.055, 0.05);
+        vec3 bgTex = texture2D(uBg, bgUV).rgb;
+        vec3 refractedBg = mix(
+          bgTex * 1.45 + vec3(0.06, 0.055, 0.05),
+          bgTex * 0.92 + vec3(0.08, 0.14, 0.24) * 0.18,
+          uTheme
+        );
 
         vec3 prismTint = vec3(aR, aG, aB);
         vec3 crystalMetal = baseCol * (0.62 + 0.55 * prismTint);
@@ -167,16 +186,17 @@ void main() {
         vec3 H2 = normalize(L2 + V);
 
         float specSilver = pow(max(dot(N, H1), 0.0), 36.0);
-        float specGold   = pow(max(dot(N, H2), 0.0), 18.0);
+        float specAccent = pow(max(dot(N, H2), 0.0), 18.0);
         float envSheen   = pow(max(dot(N, normalize(vec3(0.15, -0.85, 0.55))), 0.0), 7.0);
 
-        vec3 glassCol = mix(refractedBg, crystalMetal, 0.42);
-        vec3 rimTint = mix(vec3(0.92, 0.96, 1.0), vec3(1.0, 0.85, 0.48), 0.5 + 0.5 * N.x);
+        vec3 glassCol = mix(refractedBg, crystalMetal, mix(0.42, 0.56, uTheme));
+        vec3 accentHi = mix(vec3(1.0, 0.84, 0.42), vec3(0.45, 0.72, 1.0), uTheme);
+        vec3 rimTint = mix(vec3(0.92, 0.96, 1.0), accentHi, 0.5 + 0.5 * N.x);
         glassCol += vec3(0.92, 0.95, 1.0) * envSheen * 0.16;
-        glassCol += vec3(1.0, 0.99, 0.97) * specSilver * (0.85 + ripple * 0.25);
-        glassCol += vec3(1.0, 0.84, 0.42) * specGold * (0.58 + ripple * 0.20);
-        glassCol += rimTint * (fresnel * 0.62 + meniscus * 0.52);
-        glassCol += mix(vec3(0.85, 0.95, 1.0), vec3(1.0, 0.82, 0.42), prismTint.r) * edgeBevel * 0.85;
+        glassCol += vec3(1.0, 0.99, 0.98) * specSilver * (0.85 + ripple * 0.25);
+        glassCol += accentHi * specAccent * (0.58 + ripple * 0.20);
+        glassCol += rimTint * (fresnel * 0.58 + meniscus * 0.48);
+        glassCol += mix(vec3(0.85, 0.95, 1.0), accentHi, prismTint.r) * edgeBevel * 0.80;
 
         finalCol = mix(finalCol, glassCol, glassMask);
       }
@@ -185,8 +205,8 @@ void main() {
 
   if (finalA < 0.004 && sh < 0.004) discard;
 
-  float shadowA = clamp(sh - finalA, 0.0, 1.0) * 0.42;
-  vec3 shadowCol = vec3(0.015, 0.014, 0.014);
+  float shadowA = clamp(sh - finalA, 0.0, 1.0) * mix(0.42, 0.16, uTheme);
+  vec3 shadowCol = mix(vec3(0.015, 0.014, 0.014), vec3(0.10, 0.19, 0.34), uTheme);
   float outA = (finalA + shadowA * (1.0 - finalA)) * uOpacity;
   vec3 outRGB = (finalA + shadowA * (1.0 - finalA)) > 0.001
     ? (finalCol * finalA + shadowCol * shadowA * (1.0 - finalA)) / (finalA + shadowA * (1.0 - finalA))
@@ -203,6 +223,7 @@ uniform float uTime;
 uniform float uOpacity;
 uniform float uBottomFade;
 uniform vec2 uMouse;    // pixel coords bottom-up
+uniform float uTheme;
 varying vec2 vUV;
 
 float ringSDF(float r, float radius, float thickness, float aa) {
@@ -254,30 +275,38 @@ void main() {
   vec2 mp = (uMouse - uCenter * uRes) / max(uRes.y, 1.0);
   float cursorBoost = 1.0 + exp(-length(p - mp) * 3.8) * 0.85;
 
-  vec3 silver = vec3(0.84, 0.88, 0.95);
-  vec3 gold = vec3(0.98, 0.78, 0.36);
-  vec3 champagne = vec3(0.96, 0.89, 0.74);
+  vec3 silver = mix(vec3(0.84, 0.88, 0.95), vec3(0.24, 0.39, 0.59), uTheme);
+  vec3 gold = mix(vec3(0.98, 0.78, 0.36), vec3(0.10, 0.22, 0.42), uTheme);
+  vec3 champagne = mix(vec3(0.96, 0.89, 0.74), vec3(0.44, 0.60, 0.80), uTheme);
 
-  vec3 col = vec3(0.0);
-  col += champagne * coreAura;
-  col += silver * (outerLine * arcMaskA * 0.38 + tickLine * 0.26 + innerLine * dashInner * 0.20) * cursorBoost;
-  col += gold * (midLine * arcMaskB * 0.52) * cursorBoost;
-  col += mix(silver, vec3(1.0), 0.5) * (nodeA1 * 0.95 + nodeA2 * 0.75);
-  col += mix(gold, vec3(1.0, 0.96, 0.82), 0.45) * (nodeB1 * 1.0 + nodeB2 * 0.80);
+  float outerWeight = (outerLine * arcMaskA * 0.42 + tickLine * 0.30 + innerLine * dashInner * 0.22) * cursorBoost;
+  float midWeight = (midLine * arcMaskB * 0.55) * cursorBoost;
+  float nodeAWeight = nodeA1 * 0.95 + nodeA2 * 0.75;
+  float nodeBWeight = nodeB1 * 1.0 + nodeB2 * 0.80;
 
   // On mobile/tablet vertical layout, fade the lower arc cleanly behind shoulders so rings never bleed through lower chest
   float lowerHaloMask = mix(1.0, smoothstep(-rOuter * 0.55, -rOuter * 0.05, p.y), uBottomFade);
   float finalOp = uOpacity * lowerHaloMask;
 
-  float alpha = clamp(
-    coreAura * 0.5 +
-    (outerLine * arcMaskA * 0.42 + tickLine * 0.30 + midLine * arcMaskB * 0.55 + innerLine * dashInner * 0.22) * cursorBoost +
-    (nodeA1 + nodeA2 + nodeB1 + nodeB2) * 0.9,
-    0.0,
-    1.0
-  ) * finalOp;
+  vec3 darkCol = champagne * coreAura
+    + silver * (outerLine * arcMaskA * 0.38 + tickLine * 0.26 + innerLine * dashInner * 0.20) * cursorBoost
+    + gold * (midLine * arcMaskB * 0.52) * cursorBoost
+    + mix(silver, vec3(1.0), 0.5) * nodeAWeight
+    + mix(gold, vec3(1.0, 0.96, 0.82), 0.45) * nodeBWeight;
 
-  gl_FragColor = vec4(col * finalOp, alpha);
+  float darkAlpha = clamp(coreAura * 0.5 + outerWeight + midWeight + (nodeA1 + nodeA2 + nodeB1 + nodeB2) * 0.9, 0.0, 1.0) * finalOp;
+
+  float lightSum = coreAura * 0.30 + outerWeight * 0.85 + midWeight * 1.05 + (nodeAWeight + nodeBWeight) * 0.95;
+  vec3 lightCol = (
+    champagne * coreAura * 0.30
+    + silver * outerWeight * 0.85
+    + gold * midWeight * 1.05
+    + vec3(0.14, 0.34, 0.64) * nodeAWeight * 0.95
+    + vec3(0.08, 0.20, 0.42) * nodeBWeight * 0.95
+  ) / max(lightSum, 0.001);
+  float lightAlpha = clamp(lightSum, 0.0, 0.92) * finalOp;
+
+  gl_FragColor = vec4(mix(darkCol * finalOp, lightCol, uTheme), mix(darkAlpha, lightAlpha, uTheme));
 }`;
 
 export const SPIRAL_BG_FS = `${PREC}
@@ -285,6 +314,7 @@ uniform vec2 uRes;
 uniform float uTime;
 uniform float uOpacity;
 uniform vec2 uMouse;
+uniform float uTheme;
 varying vec2 vUV;
 
 void main() {
@@ -313,13 +343,19 @@ void main() {
   vec2 mp = (uMouse - 0.5 * uRes) / refDim;
   float cursorBoost = 1.0 + exp(-length(p - mp) * 3.0) * 0.8;
 
-  vec3 silver = vec3(0.84, 0.88, 0.95);
-  vec3 gold = vec3(0.98, 0.78, 0.36);
+  vec3 silver = mix(vec3(0.84, 0.88, 0.95), vec3(0.28, 0.43, 0.64), uTheme);
+  vec3 gold = mix(vec3(0.98, 0.78, 0.36), vec3(0.10, 0.22, 0.42), uTheme);
 
-  vec3 col = (gold * spiralA * 0.28 + silver * spiralB * 0.22 + silver * rings * 0.09) * fadeMask * cursorBoost;
-  float alpha = clamp((spiralA * 0.30 + spiralB * 0.24 + rings * 0.10) * fadeMask * cursorBoost, 0.0, 1.0) * uOpacity;
+  float wA = spiralA * 0.30 * fadeMask * cursorBoost;
+  float wB = spiralB * 0.24 * fadeMask * cursorBoost;
+  float wR = rings * 0.10 * fadeMask * cursorBoost;
+  float wSum = wA + wB + wR;
 
-  gl_FragColor = vec4(col * uOpacity, alpha);
+  vec3 darkCol = (gold * spiralA * 0.28 + silver * spiralB * 0.22 + silver * rings * 0.09) * fadeMask * cursorBoost;
+  vec3 lightCol = (gold * wA + silver * (wB + wR)) / max(wSum, 0.001);
+  float alpha = clamp(wSum, 0.0, 1.0) * uOpacity;
+
+  gl_FragColor = vec4(mix(darkCol * uOpacity, lightCol, uTheme), alpha);
 }`;
 
 export const META_BAKE_FS = `${PREC}
@@ -329,26 +365,47 @@ varying vec2 vUV;
 void main() {
   vec2 uv = vUV;
   float a0 = texture2D(uTex, uv).a;
-  vec2 s1 = uTexel * 2.2;
-  float aL = texture2D(uTex, clamp(uv - vec2(s1.x, 0.0), 0.0, 1.0)).a;
-  float aR = texture2D(uTex, clamp(uv + vec2(s1.x, 0.0), 0.0, 1.0)).a;
-  float aU = texture2D(uTex, clamp(uv - vec2(0.0, s1.y), 0.0, 1.0)).a;
-  float aD = texture2D(uTex, clamp(uv + vec2(0.0, s1.y), 0.0, 1.0)).a;
-  vec2 grad = vec2(aR - aL, aD - aU);
-  float silEdge = smoothstep(0.12, 0.78, length(grad)) * smoothstep(0.35, 0.90, a0);
+
+  // Smooth 8-neighbor Sobel filter baked at high-res so diagonal shoulder curves have zero stair-stepping
+  vec2 s1 = uTexel * 1.8;
+  float aTL = texture2D(uTex, clamp(uv + vec2(-s1.x, -s1.y), 0.0, 1.0)).a;
+  float aT  = texture2D(uTex, clamp(uv + vec2( 0.0,  -s1.y), 0.0, 1.0)).a;
+  float aTR = texture2D(uTex, clamp(uv + vec2( s1.x, -s1.y), 0.0, 1.0)).a;
+  float aL  = texture2D(uTex, clamp(uv + vec2(-s1.x,  0.0),  0.0, 1.0)).a;
+  float aR  = texture2D(uTex, clamp(uv + vec2( s1.x,  0.0),  0.0, 1.0)).a;
+  float aBL = texture2D(uTex, clamp(uv + vec2(-s1.x,  s1.y), 0.0, 1.0)).a;
+  float aB  = texture2D(uTex, clamp(uv + vec2( 0.0,   s1.y), 0.0, 1.0)).a;
+  float aBR = texture2D(uTex, clamp(uv + vec2( s1.x,  s1.y), 0.0, 1.0)).a;
+
+  float gx = (aTR + 2.0 * aR + aBR) - (aTL + 2.0 * aL + aBL);
+  float gy = (aBL + 2.0 * aB + aBR) - (aTL + 2.0 * aT + aTR);
+  vec2 grad = vec2(gx, gy) * 0.25;
+  float silEdge = smoothstep(0.10, 0.72, length(grad)) * smoothstep(0.45, 0.94, a0);
   vec2 nrm = length(grad) > 0.001 ? normalize(grad) : vec2(0.0);
 
-  vec2 s2 = uTexel * 18.0;
-  float blurA = 0.0;
-  blurA += texture2D(uTex, clamp(uv + vec2( s2.x, 0.0), 0.0, 1.0)).a;
-  blurA += texture2D(uTex, clamp(uv + vec2(-s2.x, 0.0), 0.0, 1.0)).a;
-  blurA += texture2D(uTex, clamp(uv + vec2(0.0,  s2.y), 0.0, 1.0)).a;
-  blurA += texture2D(uTex, clamp(uv + vec2(0.0, -s2.y), 0.0, 1.0)).a;
-  blurA += texture2D(uTex, clamp(uv + s2 * 0.7, 0.0, 1.0)).a;
-  blurA += texture2D(uTex, clamp(uv - s2 * 0.7, 0.0, 1.0)).a;
-  blurA += texture2D(uTex, clamp(uv + vec2(s2.x, -s2.y) * 0.7, 0.0, 1.0)).a;
-  blurA += texture2D(uTex, clamp(uv + vec2(-s2.x, s2.y) * 0.7, 0.0, 1.0)).a;
-  blurA *= 0.125;
+  // Smooth multi-ring Gaussian shadow blur (eliminates ghost halo rings on light backgrounds)
+  vec2 r1 = uTexel * 6.5;
+  vec2 r2 = uTexel * 14.0;
+  float innerBlur =
+    texture2D(uTex, clamp(uv + vec2( r1.x,  0.0), 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + vec2(-r1.x,  0.0), 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + vec2( 0.0,  r1.y), 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + vec2( 0.0, -r1.y), 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + r1 * 0.71, 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv - r1 * 0.71, 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + vec2( r1.x, -r1.y) * 0.71, 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + vec2(-r1.x,  r1.y) * 0.71, 0.0, 1.0)).a;
+  float outerBlur =
+    texture2D(uTex, clamp(uv + vec2( r2.x,  0.0), 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + vec2(-r2.x,  0.0), 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + vec2( 0.0,  r2.y), 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + vec2( 0.0, -r2.y), 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + r2 * 0.71, 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv - r2 * 0.71, 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + vec2( r2.x, -r2.y) * 0.71, 0.0, 1.0)).a +
+    texture2D(uTex, clamp(uv + vec2(-r2.x,  r2.y) * 0.71, 0.0, 1.0)).a;
+
+  float blurA = a0 * 0.22 + (innerBlur * 0.125) * 0.48 + (outerBlur * 0.125) * 0.30;
 
   gl_FragColor = vec4(nrm * 0.5 + 0.5, silEdge, blurA);
 }`;
@@ -437,6 +494,7 @@ varying float vX;
 varying float vSeed;
 uniform float uTime;
 uniform float uAlphaScale;
+uniform float uTheme;
 void main() {
   vec2 d = gl_PointCoord - 0.5;
   float r2 = dot(d, d);
@@ -446,8 +504,11 @@ void main() {
   float halo = exp(-r * 5.2) * 0.45;
   float a = core * 0.8 + halo;
   float k = 0.5 + 0.5 * sin(vX * 4.2 + uTime * 0.55 + vSeed * 1.4);
-  vec3 col = mix(vec3(0.86, 0.90, 0.96), vec3(1.0, 0.80, 0.36), k);
-  gl_FragColor = vec4(col * a * 0.78 * uAlphaScale, 1.0);
+  vec3 darkCol = mix(vec3(0.86, 0.90, 0.96), vec3(1.0, 0.80, 0.36), k);
+  vec3 lightCol = mix(vec3(0.11, 0.24, 0.46), vec3(0.32, 0.48, 0.68), k);
+  float darkOut = a * 0.78 * uAlphaScale;
+  float lightAlpha = clamp(a * 0.44 * uAlphaScale, 0.0, 1.0);
+  gl_FragColor = vec4(mix(darkCol * darkOut, lightCol, uTheme), mix(1.0, lightAlpha, uTheme));
 }`;
 
 export const PORTRAIT_VS = `${PREC}
@@ -478,8 +539,8 @@ uniform vec2 uInkTexel;
 uniform vec2 uLightDir;
 uniform float uTime;
 uniform float uReveal;
-uniform float uPulse;
 uniform float uBottomFade;
+uniform float uTheme;
 varying vec2 vUV;
 varying vec2 vScreenUV;
 
@@ -497,11 +558,11 @@ void main() {
 
   if (centerTex.a < 0.004 && meta.a < 0.008) discard;
 
-  float lowerZone = smoothstep(0.64, 0.82, uv.y);
-  float sideFade = smoothstep(0.0, 0.13, uv.x) * smoothstep(1.0, 0.87, uv.x);
+  // Seamless horizontal edge feather (reaches 0.0 strictly inside the quad edges so cropped shoulders & shadow NEVER show a straight vertical cut)
+  float sideFade = smoothstep(0.014, 0.19, uv.x) * smoothstep(0.986, 0.81, uv.x);
   // Keep head, neck, and hoodie collar/eyelets 100% opaque; only dissolve the lower chest softly on vertical layouts
   float bottomAlphaFade = mix(1.0, smoothstep(0.95, 0.72, uv.y), uBottomFade);
-  float edgeMask = mix(1.0, sideFade, lowerZone) * bottomAlphaFade;
+  float edgeMask = sideFade * bottomAlphaFade;
   float a = centerTex.a * edgeMask;
 
   vec4 inkSample = texture2D(uInk, clamp(suv, 0.0, 1.0));
@@ -565,13 +626,14 @@ void main() {
       float specGold   = pow(max(dot(N, H2), 0.0), 20.0);
       float envSheen   = pow(max(dot(N, normalize(vec3(0.15, -0.85, 0.55))), 0.0), 8.0);
 
-      vec3 rimTint = mix(vec3(0.92, 0.96, 1.0), vec3(1.0, 0.85, 0.48), 0.5 + 0.5 * N.x);
+      vec3 accentHi = mix(vec3(1.0, 0.84, 0.42), vec3(0.46, 0.74, 1.0), uTheme);
+      vec3 rimTint = mix(vec3(0.92, 0.96, 1.0), accentHi, 0.5 + 0.5 * N.x);
       vec3 glassSurface = altRGB;
-      glassSurface += vec3(0.88, 0.92, 0.98) * envSheen * 0.09;
-      glassSurface += vec3(1.0, 0.99, 0.97) * specSilver * (0.72 + ripple * 0.22);
-      glassSurface += vec3(1.0, 0.84, 0.42) * specGold * (0.50 + ripple * 0.18);
+      glassSurface += vec3(0.88, 0.93, 1.0) * envSheen * 0.09;
+      glassSurface += vec3(1.0, 0.99, 0.98) * specSilver * (0.72 + ripple * 0.22);
+      glassSurface += accentHi * specGold * (0.50 + ripple * 0.18);
       glassSurface += rimTint * (fresnel * 0.50 + meniscus * 0.42);
-      glassSurface += vec3(1.0, 0.90, 0.65) * smoothstep(0.55, 0.95, altLum) * 0.07;
+      glassSurface += mix(vec3(1.0, 0.90, 0.65), vec3(0.74, 0.88, 1.0), uTheme) * smoothstep(0.55, 0.95, altLum) * 0.07;
 
       col = mix(col, glassSurface, glassMask);
     }
@@ -585,22 +647,28 @@ void main() {
     float topRim = clamp(nrm.y, 0.0, 1.0);
     float cursorRim = clamp(dot(nrm, normalize(vec2(-uLightDir.x, -uLightDir.y) + vec2(0.001))), 0.0, 1.0);
 
-    vec3 baseRim = vec3(0.84, 0.88, 0.95) * leftRim * 0.45
-                 + vec3(1.0, 0.78, 0.34) * rightRim * 0.50
-                 + vec3(0.95, 0.88, 0.72) * topRim * 0.28
-                 + vec3(1.0, 0.82, 0.38) * cursorRim * (0.20 + uPulse * 0.50);
+    vec3 rimLeftCol = mix(vec3(0.84, 0.88, 0.95), vec3(0.92, 0.96, 1.0), uTheme);
+    vec3 rimRightCol = mix(vec3(1.0, 0.78, 0.34), vec3(0.24, 0.48, 0.82), uTheme);
+    vec3 rimTopCol = mix(vec3(0.95, 0.88, 0.72), vec3(0.76, 0.88, 1.0), uTheme);
+    vec3 rimCursorCol = mix(vec3(1.0, 0.82, 0.38), vec3(0.36, 0.62, 0.96), uTheme);
+
+    vec3 baseRim = rimLeftCol * leftRim * 0.45
+                 + rimRightCol * rightRim * 0.50
+                 + rimTopCol * topRim * 0.28
+                 + rimCursorCol * cursorRim * 0.20;
     vec3 glassRim = vec3(0.96, 0.98, 1.0) * leftRim * 0.70
-                  + vec3(1.0, 0.84, 0.42) * rightRim * 0.76
-                  + vec3(1.0, 0.94, 0.78) * topRim * 0.52
-                  + vec3(1.0, 0.88, 0.50) * cursorRim * (0.35 + uPulse * 0.55);
-    col += mix(baseRim, glassRim, glassMask) * silEdge * (0.72 + 0.12 * sin(uTime * 1.4 + uv.y * 5.0));
+                  + mix(vec3(1.0, 0.84, 0.42), vec3(0.40, 0.68, 1.0), uTheme) * rightRim * 0.76
+                  + mix(vec3(1.0, 0.94, 0.78), vec3(0.86, 0.94, 1.0), uTheme) * topRim * 0.52
+                  + mix(vec3(1.0, 0.88, 0.50), vec3(0.55, 0.80, 1.0), uTheme) * cursorRim * 0.35;
+    float rimStrength = mix(0.72, 0.28, uTheme) + 0.10 * sin(uTime * 1.4 + uv.y * 5.0);
+    col += mix(baseRim, glassRim, glassMask) * silEdge * rimStrength * edgeMask;
   }
 
   float bottomShade = smoothstep(0.80, 1.0, uv.y);
-  col = mix(col, vec3(0.022, 0.020, 0.022), bottomShade * 0.68);
+  col = mix(col, mix(vec3(0.022, 0.020, 0.022), vec3(0.06, 0.10, 0.18), uTheme), bottomShade * mix(0.68, 0.12, uTheme));
 
-  float shadow = clamp(meta.a - centerTex.a, 0.0, 1.0) * 0.55 * edgeMask;
-  vec3 shadowCol = vec3(0.014, 0.013, 0.014);
+  float shadow = clamp(meta.a - centerTex.a, 0.0, 1.0) * mix(0.55, 0.18, uTheme) * edgeMask;
+  vec3 shadowCol = mix(vec3(0.014, 0.013, 0.014), vec3(0.08, 0.16, 0.30), uTheme);
   float combA = a + shadow * (1.0 - a);
   float outA = combA * uReveal;
   vec3 outRGB = combA > 0.001

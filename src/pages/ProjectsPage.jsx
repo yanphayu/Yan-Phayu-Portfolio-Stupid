@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ArrowIcon from '../components/ArrowIcon.jsx';
+import { useTheme } from '../theme.jsx';
 
 const PROJECTS = [
   {
@@ -100,20 +101,29 @@ const PROJECTS = [
   },
 ];
 
-function ProjectArtwork({ type, id }) {
+function ProjectArtwork({ type, id, isLight = false }) {
   const gradId = `gs-${id}`;
+  const stop1 = isLight ? '#ffffff' : '#e2e8f4';
+  const stop2 = isLight ? '#cde3fc' : '#f5e6c4';
+  const stop3 = isLight ? '#78b0f2' : '#f4be4c';
+  const dotMain = isLight ? '#9ac6fa' : '#f4be4c';
+  const dotAlt = isLight ? '#ffffff' : '#e6ecf6';
+  const glow1 = isLight ? '#5a98e6' : '#f4be4c';
+  const glow2 = isLight ? '#9ac4f5' : '#d8e2f0';
+  const glowEnd = isLight ? '#0c1a30' : '#060608';
+
   return (
     <svg className="spiral-art" viewBox="0 0 480 300" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#e2e8f4" stopOpacity="0.95" />
-          <stop offset="50%" stopColor="#f5e6c4" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#f4be4c" stopOpacity="0.95" />
+        <linearGradient id={gradId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="480" y2="300">
+          <stop offset="0%" stopColor={stop1} stopOpacity="0.96" />
+          <stop offset="50%" stopColor={stop2} stopOpacity="0.90" />
+          <stop offset="100%" stopColor={stop3} stopOpacity="0.96" />
         </linearGradient>
         <radialGradient id={`${gradId}-glow`} cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stopColor="#f4be4c" stopOpacity="0.22" />
-          <stop offset="55%" stopColor="#d8e2f0" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#060608" stopOpacity="0" />
+          <stop offset="0%" stopColor={glow1} stopOpacity={isLight ? '0.24' : '0.22'} />
+          <stop offset="55%" stopColor={glow2} stopOpacity="0.06" />
+          <stop offset="100%" stopColor={glowEnd} stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -125,8 +135,8 @@ function ProjectArtwork({ type, id }) {
           <circle cx="240" cy="150" r="78" strokeWidth="1.4" strokeOpacity="0.85" />
           <circle cx="240" cy="150" r="46" strokeWidth="1" strokeOpacity="0.55" />
           <ellipse cx="240" cy="150" rx="138" ry="44" strokeWidth="1" strokeOpacity="0.45" transform="rotate(-18 240 150)" />
-          <circle cx="312" cy="120" r="4" fill="#f4be4c" stroke="none" />
-          <circle cx="168" cy="180" r="3" fill="#e6ecf6" stroke="none" />
+          <circle cx="312" cy="120" r="4" fill={dotMain} stroke="none" />
+          <circle cx="168" cy="180" r="3" fill={dotAlt} stroke="none" />
         </g>
       )}
 
@@ -152,7 +162,7 @@ function ProjectArtwork({ type, id }) {
           ))}
           <rect x="160" y="70" width="160" height="160" strokeWidth="1.3" strokeOpacity="0.8" transform="rotate(45 240 150)" />
           <rect x="195" y="105" width="90" height="90" strokeWidth="1" strokeOpacity="0.55" />
-          <circle cx="240" cy="150" r="4.5" fill="#f4be4c" stroke="none" />
+          <circle cx="240" cy="150" r="4.5" fill={dotMain} stroke="none" />
         </g>
       )}
 
@@ -163,7 +173,7 @@ function ProjectArtwork({ type, id }) {
           <path d="M 240 54 A 96 96 0 0 1 336 150" strokeWidth="2.4" strokeLinecap="round" />
           <line x1="240" y1="150" x2="292" y2="108" strokeWidth="1.5" strokeLinecap="round" />
           <line x1="240" y1="150" x2="240" y2="92" strokeWidth="1" strokeOpacity="0.6" strokeLinecap="round" />
-          <circle cx="240" cy="150" r="5" fill="#f4be4c" stroke="none" />
+          <circle cx="240" cy="150" r="5" fill={dotMain} stroke="none" />
         </g>
       )}
 
@@ -187,7 +197,7 @@ function ProjectArtwork({ type, id }) {
             strokeWidth="1.5"
             strokeOpacity="0.95"
           />
-          <circle cx="380" cy="46" r="4.5" fill="#f4be4c" stroke="none" />
+          <circle cx="380" cy="46" r="4.5" fill={dotMain} stroke="none" />
         </g>
       )}
 
@@ -198,8 +208,8 @@ function ProjectArtwork({ type, id }) {
             strokeOpacity="0.88"
             strokeLinecap="round"
           />
-          <circle cx="240" cy="150" r="3.5" fill="#f4be4c" stroke="none" />
-          <circle cx="322" cy="130" r="3" fill="#e6ecf6" stroke="none" />
+          <circle cx="240" cy="150" r="3.5" fill={dotMain} stroke="none" />
+          <circle cx="322" cy="130" r="3" fill={dotAlt} stroke="none" />
         </g>
       )}
     </svg>
@@ -211,6 +221,8 @@ function wrapIndex(i, n) {
 }
 
 export default function ProjectsPage() {
+  const { theme } = useTheme();
+  const isLight = theme === 'sapphire';
   const N = PROJECTS.length;
   const stageRef = useRef(null);
   const itemRefs = useRef([]);
@@ -475,7 +487,7 @@ export default function ProjectsPage() {
               onClick={() => handlePlateClick(idx)}
             >
               <div className="spiral-plate-visual">
-                <ProjectArtwork type={project.art} id={project.id} />
+                <ProjectArtwork type={project.art} id={project.id} isLight={isLight} />
                 <span className="spiral-plate-num">{project.num}</span>
                 <span className="spiral-plate-year">{project.year}</span>
                 <span className="spiral-plate-inspect" aria-hidden="true">
@@ -513,7 +525,7 @@ export default function ProjectsPage() {
           <div className="project-detail-layout" key={selected.id}>
             <div className="project-detail-visual">
               <div className="project-detail-frame">
-                <ProjectArtwork type={selected.art} id={`${selected.id}-detail`} />
+                <ProjectArtwork type={selected.art} id={`${selected.id}-detail`} isLight={isLight} />
                 <span className="spiral-plate-num">{selected.num}</span>
                 <span className="spiral-plate-year">{selected.year}</span>
               </div>
