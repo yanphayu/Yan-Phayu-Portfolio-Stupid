@@ -9,6 +9,7 @@ import {
   PARTICLE_VS,
   PORTRAIT_FS,
   PORTRAIT_VS,
+  SPIRAL_BG_FS,
   TEXT_FS,
   TEXT_VS,
 } from './shaders.js';
@@ -224,6 +225,15 @@ export function createPortfolioScene(
     uOpacity: gl.getUniformLocation(aboutHaloProg, 'uOpacity'),
     uBottomFade: gl.getUniformLocation(aboutHaloProg, 'uBottomFade'),
     uMouse: gl.getUniformLocation(aboutHaloProg, 'uMouse'),
+  };
+
+  const spiralBgProg = createProgram(FULLSCREEN_UV_VS, SPIRAL_BG_FS);
+  const spiralBgLoc = {
+    aPos: gl.getAttribLocation(spiralBgProg, 'aPos'),
+    uRes: gl.getUniformLocation(spiralBgProg, 'uRes'),
+    uTime: gl.getUniformLocation(spiralBgProg, 'uTime'),
+    uOpacity: gl.getUniformLocation(spiralBgProg, 'uOpacity'),
+    uMouse: gl.getUniformLocation(spiralBgProg, 'uMouse'),
   };
   const textTex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, textTex);
@@ -514,13 +524,17 @@ export function createPortfolioScene(
   canvas.addEventListener('pointerup', onPointerUp);
   window.addEventListener('blur', onPointerLeave);
 
-  // ---------- page mode state (0 = home, 1 = about) ----------
-  let modeTarget = initialPage === 'about' ? 1 : 0;
-  let mode = modeTarget;
+  // ---------- calm, instant, zero-fade, 60fps page stage (gentle portrait glide only between Home <-> About) ----------
+  let currentPageName = initialPage;
+  let layout = initialPage === 'about' ? 1 : 0;
+  let layoutFrom = layout;
+  let layoutTo = layout;
+  let layoutStart = 0;
+  let layoutAnim = false;
+  const LAYOUT_GLIDE_MS = 320;
 
-  function smoothstep(edge0, edge1, x) {
-    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-    return t * t * (3 - 2 * t);
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
   }
 
   // ---------- responsive helpers ----------
@@ -546,13 +560,13 @@ export function createPortfolioScene(
       aboutCy = H * 1.07 - aboutH * 0.5;
       aboutBottomFade = 0;
 
-      // Lock the astrolabe concentrically to the actual face/glasses center (uv.y = 0.38) at every monitor size!
-      const headCenterFromTop = (aboutCy - aboutH * 0.5) + aboutH * 0.38;
+      // Lock the astrolabe concentrically to the visual head center (uv.y = 0.335) at every monitor size
+      const headCenterFromTop = (aboutCy - aboutH * 0.5) + aboutH * 0.335;
       const rightColumnLeft = containerLeft + containerW * 0.455;
-      const desiredRingPx = aboutH * 0.37;
+      const desiredRingPx = aboutH * 0.36;
       const maxRingPx = Math.max(
         70,
-        Math.min(desiredRingPx, aboutCx - 16, rightColumnLeft - aboutCx - 18, headCenterFromTop - 78)
+        Math.min(desiredRingPx, aboutCx - 16, rightColumnLeft - aboutCx - 18, headCenterFromTop - 84)
       );
       haloScale = Math.max(0.42, Math.min(1.0, maxRingPx / Math.max(1, H * 0.335)));
       haloAlpha = 1.0;
@@ -566,8 +580,8 @@ export function createPortfolioScene(
       aboutCy = topY + aboutH * 0.5;
       aboutBottomFade = 1.0;
 
-      const headCenterFromTop = topY + aboutH * 0.37;
-      const navClearance = H < 640 ? 64 : 84;
+      const headCenterFromTop = topY + aboutH * 0.335;
+      const navClearance = H < 640 ? 60 : 72;
       const maxRingPx = Math.max(60, Math.min(W * 0.35, aboutH * 0.33, headCenterFromTop - navClearance));
       haloScale = Math.max(0.28, Math.min(0.60, maxRingPx / Math.max(1, H * 0.335)));
       haloAlpha = 0.88;
@@ -578,7 +592,8 @@ export function createPortfolioScene(
     const h = homeH + (aboutH - homeH) * e;
     const cx = homeCx + (aboutCx - homeCx) * e;
     const cy = homeCy + (aboutCy - homeCy) * e;
-    const liveHeadY = (cy - h * 0.5) + h * 0.38;
+    const liveHeadX = cx + w * 0.008;
+    const liveHeadY = (cy - h * 0.5) + h * 0.335;
     return {
       cx,
       cy,
@@ -586,7 +601,7 @@ export function createPortfolioScene(
       h,
       opacity: 1,
       bottomFade: aboutBottomFade * e,
-      haloX: cx / Math.max(1, W),
+      haloX: liveHeadX / Math.max(1, W),
       haloY: 1.0 - liveHeadY / Math.max(1, H),
       haloScale,
       haloAlpha,
@@ -618,10 +633,10 @@ export function createPortfolioScene(
     }
   }
 
-  function updateInkFBO(time, dt, viewAspect) {
+  function updateInkFBO(time, dt, viewAspect, allowPaint) {
     let active = 0;
     let speed = 0;
-    if (mouse.active && W > 0 && H > 0) {
+    if (allowPaint && mouse.active && W > 0 && H > 0) {
       const u = mouse.x / W;
       const v = mouse.y / H;
       if (u >= -0.15 && u <= 1.15 && v >= -0.15 && v <= 1.15) {
@@ -735,17 +750,22 @@ export function createPortfolioScene(
     lightDir.y += (lightDir.ty - lightDir.y) * 0.07 * dt;
     pulse.val = Math.max(0, pulse.val - 0.022 * dt);
 
-    const diff = modeTarget - mode;
-    if (Math.abs(diff) < 0.001) mode = modeTarget;
-    else mode += diff * Math.min(1, 0.12 * dt);
+    // Gentle layout glide only when switching directly between Home <-> About
+    if (layoutAnim) {
+      const rawT = Math.min(1, (now - layoutStart) / LAYOUT_GLIDE_MS);
+      layout = layoutFrom + (layoutTo - layoutFrom) * easeOutCubic(rawT);
+      if (rawT >= 1) layoutAnim = false;
+    }
 
     const viewAspect = W / Math.max(1, H);
-    const rect = getPortraitState(mode);
-    const textOpacity = 1 - smoothstep(0.0, 0.55, mode);
-    const aboutOpacity = smoothstep(0.22, 0.95, mode);
-    const currentInkTex = updateInkFBO(time, dt, viewAspect);
+    const isHome = currentPageName === 'home';
+    const isAbout = currentPageName === 'about';
+    const isProjects = currentPageName === 'projects';
+    const showPortrait = isHome || isAbout;
+    const rect = showPortrait ? getPortraitState(layout) : null;
+    const currentInkTex = updateInkFBO(time, dt, viewAspect, showPortrait);
 
-    // 1a. Slow-moving silky Gold x Silver nebula updated into 512x256 FBO
+    // 1a. Calm silky Gold x Silver nebula updated into 512x256 FBO (every 2nd frame for locked 60fps!)
     if ((frameIndex & 1) === 1) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, bgFBO.fbo);
       gl.viewport(0, 0, BG_W, BG_H);
@@ -790,8 +810,8 @@ export function createPortfolioScene(
     // 2. Background ambient dust
     drawAmbientRange(0, BG_AMBIENT, time, 0.75);
 
-    // 3. Solid monumental Gold x Silver typography with Liquid Glass Ink Hover (Home only)
-    if (textOpacity > 0.004) {
+    // 3. Solid monumental Gold x Silver "YAN PHAYU" typography (Home only — clean instant cut, zero fade!)
+    if (isHome) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(textProg);
@@ -811,7 +831,7 @@ export function createPortfolioScene(
       gl.uniform2f(textLoc.uLightDir, lightDir.x, lightDir.y);
       gl.uniform1f(textLoc.uAspect, viewAspect);
       gl.uniform1f(textLoc.uTime, time);
-      gl.uniform1f(textLoc.uOpacity, textOpacity);
+      gl.uniform1f(textLoc.uOpacity, 1.0);
       gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
       gl.enableVertexAttribArray(textLoc.aPos);
       gl.vertexAttribPointer(textLoc.aPos, 2, gl.FLOAT, false, 0, 0);
@@ -819,8 +839,8 @@ export function createPortfolioScene(
       gl.disableVertexAttribArray(textLoc.aPos);
     }
 
-    // 3b. Precision WebGL Gold x Silver orbital astrolabe halo tracking directly behind portrait (About only)
-    if (aboutOpacity > 0.004) {
+    // 3b. Precision WebGL Gold x Silver orbital astrolabe halo (About only — clean, crisp, zero fade!)
+    if (isAbout && rect) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.useProgram(aboutHaloProg);
@@ -828,7 +848,7 @@ export function createPortfolioScene(
       gl.uniform2f(aboutHaloLoc.uCenter, rect.haloX, rect.haloY);
       gl.uniform1f(aboutHaloLoc.uScale, rect.haloScale);
       gl.uniform1f(aboutHaloLoc.uTime, time);
-      gl.uniform1f(aboutHaloLoc.uOpacity, aboutOpacity * rect.haloAlpha);
+      gl.uniform1f(aboutHaloLoc.uOpacity, rect.haloAlpha);
       gl.uniform1f(aboutHaloLoc.uBottomFade, rect.bottomFade);
       gl.uniform2f(aboutHaloLoc.uMouse, gx, gy);
       gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
@@ -838,10 +858,25 @@ export function createPortfolioScene(
       gl.disableVertexAttribArray(aboutHaloLoc.aPos);
     }
 
-    // 4. Portrait with Liquid Glass Ink Hover revealing Gold x Silver (centered on Home, left showcase on About)
-    if (portrait.ready) {
-      const rawReveal = Math.min(1, (now - portrait.loadedAt) / 900);
-      const reveal = (1 - Math.pow(1 - rawReveal, 3)) * rect.opacity;
+    // 3c. Subtle WebGL logarithmic Gold x Silver spiral vortex (Projects only)
+    if (isProjects) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(spiralBgProg);
+      gl.uniform2f(spiralBgLoc.uRes, canvas.width, canvas.height);
+      gl.uniform1f(spiralBgLoc.uTime, time);
+      gl.uniform1f(spiralBgLoc.uOpacity, 1.0);
+      gl.uniform2f(spiralBgLoc.uMouse, gx, gy);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      gl.enableVertexAttribArray(spiralBgLoc.aPos);
+      gl.vertexAttribPointer(spiralBgLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disableVertexAttribArray(spiralBgLoc.aPos);
+    }
+
+    // 4. Portrait with Liquid Glass Ink Hover (Home & About only — clean instant cut away on Projects/Contact/Copyright!)
+    if (portrait.ready && showPortrait && rect) {
+      const reveal = rect.opacity;
 
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -891,24 +926,40 @@ export function createPortfolioScene(
     rafId = requestAnimationFrame(frame);
   }
 
-  const go = () => {
-    if (disposed) return;
-    resize();
-    rafId = requestAnimationFrame(frame);
-  };
+  // Start rendering on frame 1 immediately (no black flash while Google Fonts load), then refresh typography when Jost is ready
+  resize();
+  rafId = requestAnimationFrame(frame);
 
   if (document.fonts && document.fonts.load) {
     Promise.all([
       document.fonts.load('600 120px "Jost"').catch(() => {}),
       document.fonts.ready,
-    ]).then(go);
-  } else {
-    go();
+    ]).then(() => {
+      if (!disposed) buildTextTexture();
+    });
   }
 
   return {
     setPage(nextPage) {
-      modeTarget = nextPage === 'about' ? 1 : 0;
+      if (nextPage === currentPageName) return;
+      const prevPage = currentPageName;
+      currentPageName = nextPage;
+      inkCursor.hasPrev = false;
+      inkCursor.splash = 0;
+
+      if ((prevPage === 'home' && nextPage === 'about') || (prevPage === 'about' && nextPage === 'home')) {
+        // Calm, subtle portrait glide between Home <-> About
+        layoutFrom = layout;
+        layoutTo = nextPage === 'about' ? 1 : 0;
+        layoutStart = performance.now();
+        layoutAnim = true;
+      } else if (nextPage === 'home' || nextPage === 'about') {
+        // Snap portrait cleanly into position without dizzying slide or slow ghosting fade
+        layout = nextPage === 'about' ? 1 : 0;
+        layoutFrom = layout;
+        layoutTo = layout;
+        layoutAnim = false;
+      }
     },
     destroy() {
       disposed = true;

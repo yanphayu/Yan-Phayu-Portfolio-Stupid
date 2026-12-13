@@ -2,12 +2,12 @@ const ABOUT_SECTIONS = {
   intro: {
     num: '01',
     title: 'Introduction',
-    body: "Hey, let me introduce myself — I'm Yan Phayu. In 2026, I'm 19 years old, and I was born in Sihanoukville, Cambodia.",
+    body: "Hey, let me introduce myself. I'm Yan Phayu. I'm 19 years old in 2026, and I was born in Sihanoukville, Cambodia.",
   },
   background: {
     num: '02',
     title: 'Background',
-    body: "It's a funny story how I ended up in computer science. After passing my BacII exam, I planned to study civil engineering at ITC — the #1 university in Cambodia. But that school is expensive. Then came the funny part: I won an IT scholarship at RUPP — and that's how I became a CS student.",
+    body: "It's a funny story how I ended up in computer science. After passing my BacII exam, I planned to study civil engineering at ITC, the #1 university in Cambodia, but it was too expensive. Then came the funny part: I won an IT scholarship at RUPP, and that's how I became a CS student.",
   },
   bottom: [
     {
@@ -34,7 +34,6 @@ export default function AboutPage() {
         <section className="about-copy">
           <header className="editorial-header" style={{ '--delay': '40ms' }}>
             <div className="editorial-eyebrow">
-              <span className="editorial-eyebrow-rule" aria-hidden="true" />
               <span>About Me</span>
             </div>
             <h1 className="editorial-title">YAN PHAYU</h1>

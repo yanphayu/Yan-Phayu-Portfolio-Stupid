@@ -3,6 +3,10 @@ import { useRouter } from '../router.jsx';
 const NAV_ITEMS = [
   { id: 'home', label: 'Home', path: '/' },
   { id: 'about', label: 'About', path: '/about' },
+  { id: 'skills', label: 'Skills', path: '/skills' },
+  { id: 'projects', label: 'Projects', path: '/projects' },
+  { id: 'contact', label: 'Contact', path: '/contact' },
+  { id: 'copyright', label: 'Copyright', path: '/copyright' },
 ];
 
 export default function Navbar() {

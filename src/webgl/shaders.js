@@ -17,7 +17,6 @@ export const BG_NEBULA_FS = `${PREC}
 uniform sampler2D uNoise;
 uniform float uAspect;
 uniform float uTime;
-uniform float uOpacity;
 varying vec2 vUV;
 void main() {
   vec2 p = (vUV - 0.5) * vec2(uAspect, 1.0);
@@ -279,6 +278,48 @@ void main() {
   ) * finalOp;
 
   gl_FragColor = vec4(col * finalOp, alpha);
+}`;
+
+export const SPIRAL_BG_FS = `${PREC}
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uOpacity;
+uniform vec2 uMouse;
+varying vec2 vUV;
+
+void main() {
+  if (uOpacity < 0.004) discard;
+
+  float refDim = max(uRes.y, 1.0);
+  float px = 1.0 / refDim;
+  vec2 p = (gl_FragCoord.xy - vec2(0.5, 0.5) * uRes) / refDim;
+  float r = length(p);
+  float ang = atan(p.y, p.x);
+
+  // Dual logarithmic golden spiral arms sweeping subtly in the background of /projects
+  float logR = log(max(r, 0.015));
+  float phaseA = fract((ang - uTime * 0.14) / 6.2831853 + logR * 0.58);
+  float distA = abs(phaseA - 0.5) * 6.2831853 * r;
+  float spiralA = smoothstep(px * 2.2, px * 0.35, distA);
+
+  float phaseB = fract((ang + 3.1415926 - uTime * 0.14) / 6.2831853 + logR * 0.58);
+  float distB = abs(phaseB - 0.5) * 6.2831853 * r;
+  float spiralB = smoothstep(px * 1.9, px * 0.35, distB);
+
+  // Subtle concentric depth rings for 3D spatial grounding
+  float rings = smoothstep(px * 1.6, px * 0.3, abs(fract(r * 4.5 - uTime * 0.03) - 0.5) / 4.5);
+  float fadeMask = smoothstep(0.05, 0.22, r) * (1.0 - smoothstep(0.55, 0.96, r));
+
+  vec2 mp = (uMouse - 0.5 * uRes) / refDim;
+  float cursorBoost = 1.0 + exp(-length(p - mp) * 3.0) * 0.8;
+
+  vec3 silver = vec3(0.84, 0.88, 0.95);
+  vec3 gold = vec3(0.98, 0.78, 0.36);
+
+  vec3 col = (gold * spiralA * 0.28 + silver * spiralB * 0.22 + silver * rings * 0.09) * fadeMask * cursorBoost;
+  float alpha = clamp((spiralA * 0.30 + spiralB * 0.24 + rings * 0.10) * fadeMask * cursorBoost, 0.0, 1.0) * uOpacity;
+
+  gl_FragColor = vec4(col * uOpacity, alpha);
 }`;
 
 export const META_BAKE_FS = `${PREC}
