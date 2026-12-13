@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import ArrowIcon from '../components/ArrowIcon.jsx';
 
 const PROJECTS = [
   {
@@ -478,7 +479,8 @@ export default function ProjectsPage() {
                 <span className="spiral-plate-num">{project.num}</span>
                 <span className="spiral-plate-year">{project.year}</span>
                 <span className="spiral-plate-inspect" aria-hidden="true">
-                  View Detail ↗
+                  <span>View Detail</span>
+                  <ArrowIcon dir="upRight" size={11} />
                 </span>
               </div>
               <div className="spiral-plate-foot">
@@ -524,7 +526,7 @@ export default function ProjectsPage() {
                   className="project-detail-back"
                   onClick={() => setSelectedIndex(null)}
                 >
-                  <span aria-hidden="true">←</span>
+                  <ArrowIcon dir="left" size={12} />
                   <span>Back to Spiral</span>
                 </button>
                 <span className="spiral-counter">
@@ -579,7 +581,8 @@ export default function ProjectsPage() {
                           rel="noreferrer"
                           className="contact-link project-detail-ext"
                         >
-                          GitHub ↗
+                          <span>GitHub</span>
+                          <ArrowIcon dir="upRight" size={13} />
                         </a>
                       )}
                       {selected.liveUrl && (
@@ -589,7 +592,8 @@ export default function ProjectsPage() {
                           rel="noreferrer"
                           className="contact-link project-detail-ext"
                         >
-                          Live Demo ↗
+                          <span>Live Demo</span>
+                          <ArrowIcon dir="upRight" size={13} />
                         </a>
                       )}
                     </div>
@@ -599,10 +603,12 @@ export default function ProjectsPage() {
 
               <div className="project-detail-nav">
                 <button type="button" className="project-detail-step" onClick={() => stepTo(-1)}>
-                  ← Prev
+                  <ArrowIcon dir="left" size={12} />
+                  <span>Prev</span>
                 </button>
                 <button type="button" className="project-detail-step" onClick={() => stepTo(1)}>
-                  Next →
+                  <span>Next</span>
+                  <ArrowIcon dir="right" size={12} />
                 </button>
               </div>
             </section>

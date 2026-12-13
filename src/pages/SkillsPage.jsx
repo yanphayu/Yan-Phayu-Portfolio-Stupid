@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ArrowIcon from '../components/ArrowIcon.jsx';
 import { SKILLS_COLLECTION } from '../data/skills.js';
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -496,7 +497,7 @@ export default function SkillsPage() {
                   className="project-detail-back"
                   onClick={() => setSelectedIndex(null)}
                 >
-                  <span aria-hidden="true">←</span>
+                  <ArrowIcon dir="left" size={12} />
                   <span>Back to Sphere</span>
                 </button>
                 <span className="spiral-counter">
@@ -554,14 +555,16 @@ export default function SkillsPage() {
                   className="project-detail-step"
                   onClick={() => stepDetail(-1)}
                 >
-                  ← Prev
+                  <ArrowIcon dir="left" size={12} />
+                  <span>Prev</span>
                 </button>
                 <button
                   type="button"
                   className="project-detail-step"
                   onClick={() => stepDetail(1)}
                 >
-                  Next →
+                  <span>Next</span>
+                  <ArrowIcon dir="right" size={12} />
                 </button>
               </div>
             </section>

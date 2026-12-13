@@ -661,10 +661,18 @@ body,
   color: rgba(226, 232, 242, 0.58);
 }
 
+.ui-arrow {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
 .spiral-plate-inspect {
   position: absolute;
   right: 14px;
   bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -876,6 +884,9 @@ body,
 }
 
 .project-detail-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: clamp(0.86rem, 1.06vw, 0.98rem);
   font-weight: 500;
   letter-spacing: 0.1em;
@@ -893,6 +904,9 @@ body,
 
 .project-detail-step {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 4px 0;
   border: none;
   background: transparent;
