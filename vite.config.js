@@ -6,5 +6,14 @@ export default defineConfig({
   server: {
     host: 'localhost',
     port: 8000,
+    watch: {
+      ignored: ['**/backend/**', '**/backend-tools/**'],
+    },
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8001',
+        changeOrigin: true,
+      },
+    },
   },
 });

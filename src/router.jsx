@@ -7,6 +7,7 @@ export const PAGE_ORDER = {
   projects: 3,
   contact: 4,
   copyright: 5,
+  admin: 6,
 };
 
 const ROUTES = {
@@ -16,6 +17,7 @@ const ROUTES = {
   '/projects': { page: 'projects', title: 'Projects | Yan Phayu' },
   '/contact': { page: 'contact', title: 'Contact | Yan Phayu' },
   '/copyright': { page: 'copyright', title: 'Copyright | Yan Phayu' },
+  '/admin': { page: 'admin', title: 'Admin | Yan Phayu' },
 };
 
 const RouterContext = createContext({

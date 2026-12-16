@@ -8,11 +8,15 @@ export default function HeroCanvas({
   sapphirePortraitSrc = '/portrait-blue-white.png',
   page = 'home',
   theme = 'gold',
+  skillsStyle = 'sphere',
+  projectsStyle = 'spiral',
 }) {
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
   const initialPageRef = useRef(page);
   const initialThemeRef = useRef(theme);
+  const initialSkillsStyleRef = useRef(skillsStyle);
+  const initialProjectsStyleRef = useRef(projectsStyle);
   const [webglUnsupported, setWebglUnsupported] = useState(false);
 
   useEffect(() => {
@@ -26,6 +30,8 @@ export default function HeroCanvas({
       sapphirePortraitSrc,
       initialPage: initialPageRef.current,
       initialTheme: initialThemeRef.current,
+      initialSkillsStyle: initialSkillsStyleRef.current,
+      initialProjectsStyle: initialProjectsStyleRef.current,
     });
 
     if (!scene) {
@@ -34,8 +40,12 @@ export default function HeroCanvas({
     }
 
     sceneRef.current = scene;
+    window.__ypSetProjectsCamera = (orbit, zoom) => {
+      scene.setProjectsCamera?.(orbit, zoom);
+    };
 
     return () => {
+      delete window.__ypSetProjectsCamera;
       sceneRef.current = null;
       scene.destroy();
     };
@@ -50,6 +60,16 @@ export default function HeroCanvas({
     initialThemeRef.current = theme;
     sceneRef.current?.setTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    initialSkillsStyleRef.current = skillsStyle;
+    sceneRef.current?.setSkillsStyle(skillsStyle);
+  }, [skillsStyle]);
+
+  useEffect(() => {
+    initialProjectsStyleRef.current = projectsStyle;
+    sceneRef.current?.setProjectsStyle(projectsStyle);
+  }, [projectsStyle]);
 
   if (webglUnsupported) {
     return <h1 className="hero-fallback">{name}</h1>;

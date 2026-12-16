@@ -9,6 +9,7 @@ import {
   PARTICLE_VS,
   PORTRAIT_FS,
   PORTRAIT_VS,
+  SKILLS_BG_FS,
   SPIRAL_BG_FS,
   TEXT_FS,
   TEXT_VS,
@@ -33,6 +34,8 @@ export function createPortfolioScene(
     sapphirePortraitSrc = '/portrait-blue-white.png',
     initialPage = 'home',
     initialTheme = 'gold',
+    initialSkillsStyle = 'sphere',
+    initialProjectsStyle = 'spiral',
   } = {}
 ) {
   const gl = canvas.getContext('webgl', {
@@ -239,7 +242,45 @@ export function createPortfolioScene(
     uOpacity: gl.getUniformLocation(spiralBgProg, 'uOpacity'),
     uMouse: gl.getUniformLocation(spiralBgProg, 'uMouse'),
     uTheme: gl.getUniformLocation(spiralBgProg, 'uTheme'),
+    uMode: gl.getUniformLocation(spiralBgProg, 'uMode'),
+    uCam: gl.getUniformLocation(spiralBgProg, 'uCam'),
+    uNoise: gl.getUniformLocation(spiralBgProg, 'uNoise'),
   };
+
+  const PROJECTS_STYLE_TO_MODE = {
+    spiral: 0,
+    'prism-deck': 1,
+    'architect-planes': 2,
+    'celestial-arc': 3,
+    'liquid-ribbon': 4,
+    'tesla-arc': 5,
+    'museum-rotunda': 6,
+  };
+  let currentProjectsMode = PROJECTS_STYLE_TO_MODE[initialProjectsStyle] ?? 0;
+  let projectsCamOrbit = 0;
+  let projectsCamZoom = 0;
+
+  const skillsBgProg = createProgram(FULLSCREEN_UV_VS, SKILLS_BG_FS);
+  const skillsBgLoc = {
+    aPos: gl.getAttribLocation(skillsBgProg, 'aPos'),
+    uRes: gl.getUniformLocation(skillsBgProg, 'uRes'),
+    uTime: gl.getUniformLocation(skillsBgProg, 'uTime'),
+    uOpacity: gl.getUniformLocation(skillsBgProg, 'uOpacity'),
+    uMouse: gl.getUniformLocation(skillsBgProg, 'uMouse'),
+    uTheme: gl.getUniformLocation(skillsBgProg, 'uTheme'),
+    uMode: gl.getUniformLocation(skillsBgProg, 'uMode'),
+    uNoise: gl.getUniformLocation(skillsBgProg, 'uNoise'),
+  };
+
+  const SKILLS_STYLE_TO_MODE = {
+    sphere: 0,
+    'aurora-helix': 1,
+    'cyber-grid': 2,
+    'orbital-rings': 3,
+    'liquid-wave': 4,
+    'vortex-tunnel': 5,
+  };
+  let currentSkillsMode = SKILLS_STYLE_TO_MODE[initialSkillsStyle] ?? 0;
   const textTex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, textTex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -481,7 +522,11 @@ export function createPortfolioScene(
   const onResize = () => {
     inkCursor.hasPrev = false;
     clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(resize, 150);
+    resizeTimer = window.setTimeout(() => {
+      resize();
+      forceBgRedraw = true;
+      requestFrame();
+    }, 150);
   };
   window.addEventListener('resize', onResize);
 
@@ -770,6 +815,7 @@ export function createPortfolioScene(
     const isHome = currentPageName === 'home';
     const isAbout = currentPageName === 'about';
     const isProjects = currentPageName === 'projects';
+    const isSkills = currentPageName === 'skills';
     const showPortrait = isHome || isAbout;
     const rect = showPortrait ? getPortraitState(layout) : null;
     const currentInkTex = updateInkFBO(time, dt, viewAspect, showPortrait);
@@ -874,25 +920,55 @@ export function createPortfolioScene(
       gl.disableVertexAttribArray(aboutHaloLoc.aPos);
     }
 
-    // 3c. Subtle WebGL logarithmic spiral vortex (Projects only)
+    // 3c. Selectable WebGL GLSL Shaders for /projects (modes 0..6)
     if (isProjects) {
+      gl.enable(gl.BLEND);
+      if (currentThemeVal > 0.5 || currentProjectsMode >= 5.5) {
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      } else {
+        gl.blendFunc(gl.ONE, gl.ONE);
+      }
+      gl.useProgram(spiralBgProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, noiseTex);
+      gl.uniform1i(spiralBgLoc.uNoise, 0);
+      gl.uniform2f(spiralBgLoc.uRes, canvas.width, canvas.height);
+      gl.uniform1f(spiralBgLoc.uTime, time);
+      gl.uniform1f(spiralBgLoc.uOpacity, 1.0);
+      gl.uniform2f(spiralBgLoc.uMouse, gx, gy);
+      gl.uniform1f(spiralBgLoc.uTheme, currentThemeVal);
+      gl.uniform1f(spiralBgLoc.uMode, currentProjectsMode);
+      gl.uniform2f(spiralBgLoc.uCam, projectsCamOrbit, projectsCamZoom);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      gl.enableVertexAttribArray(spiralBgLoc.aPos);
+      gl.vertexAttribPointer(spiralBgLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disableVertexAttribArray(spiralBgLoc.aPos);
+    }
+
+    // 3d. Selectable WebGL GLSL Shaders for /skills (modes 1..5; mode 0 keeps clean Sphere nebula)
+    if (isSkills && currentSkillsMode > 0.5) {
       gl.enable(gl.BLEND);
       if (currentThemeVal > 0.5) {
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       } else {
         gl.blendFunc(gl.ONE, gl.ONE);
       }
-      gl.useProgram(spiralBgProg);
-      gl.uniform2f(spiralBgLoc.uRes, canvas.width, canvas.height);
-      gl.uniform1f(spiralBgLoc.uTime, time);
-      gl.uniform1f(spiralBgLoc.uOpacity, 1.0);
-      gl.uniform2f(spiralBgLoc.uMouse, gx, gy);
-      gl.uniform1f(spiralBgLoc.uTheme, currentThemeVal);
+      gl.useProgram(skillsBgProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, noiseTex);
+      gl.uniform1i(skillsBgLoc.uNoise, 0);
+      gl.uniform2f(skillsBgLoc.uRes, canvas.width, canvas.height);
+      gl.uniform1f(skillsBgLoc.uTime, time);
+      gl.uniform1f(skillsBgLoc.uOpacity, 1.0);
+      gl.uniform2f(skillsBgLoc.uMouse, gx, gy);
+      gl.uniform1f(skillsBgLoc.uTheme, currentThemeVal);
+      gl.uniform1f(skillsBgLoc.uMode, currentSkillsMode);
       gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
-      gl.enableVertexAttribArray(spiralBgLoc.aPos);
-      gl.vertexAttribPointer(spiralBgLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(skillsBgLoc.aPos);
+      gl.vertexAttribPointer(skillsBgLoc.aPos, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
-      gl.disableVertexAttribArray(spiralBgLoc.aPos);
+      gl.disableVertexAttribArray(skillsBgLoc.aPos);
     }
 
     // 4. Portrait with Liquid Glass Ink Hover (Home & About only)
@@ -947,12 +1023,24 @@ export function createPortfolioScene(
     // 5. Subtle foreground dust motes
     drawAmbientRange(BG_AMBIENT, FG_AMBIENT, time, 0.45);
 
+    // Pause WebGL RAF loop completely on /admin after painting the static nebula frame -> 0% GPU/CPU contention for 60fps scrolling & editing!
+    if (currentPageName === 'admin') {
+      rafId = 0;
+      return;
+    }
+
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function requestFrame() {
+    if (disposed || rafId) return;
+    last = performance.now();
     rafId = requestAnimationFrame(frame);
   }
 
   // Start rendering on frame 1 immediately (no black flash while Google Fonts load), then refresh typography when Jost is ready
   resize();
-  rafId = requestAnimationFrame(frame);
+  requestFrame();
 
   if (document.fonts && document.fonts.load) {
     Promise.all([
@@ -984,12 +1072,32 @@ export function createPortfolioScene(
         layoutTo = layout;
         layoutAnim = false;
       }
+
+      forceBgRedraw = true;
+      requestFrame();
     },
     setTheme(nextTheme) {
       const nextVal = nextTheme === 'sapphire' ? 1.0 : 0.0;
       if (nextVal === currentThemeVal) return;
       currentThemeVal = nextVal;
       forceBgRedraw = true;
+      requestFrame();
+    },
+    setSkillsStyle(nextStyle) {
+      const nextMode = SKILLS_STYLE_TO_MODE[nextStyle] ?? 0;
+      if (nextMode === currentSkillsMode) return;
+      currentSkillsMode = nextMode;
+      requestFrame();
+    },
+    setProjectsStyle(nextStyle) {
+      const nextMode = PROJECTS_STYLE_TO_MODE[nextStyle] ?? 0;
+      if (nextMode === currentProjectsMode) return;
+      currentProjectsMode = nextMode;
+      requestFrame();
+    },
+    setProjectsCamera(orbit, zoom) {
+      projectsCamOrbit = orbit;
+      projectsCamZoom = zoom;
     },
     destroy() {
       disposed = true;

@@ -1,4 +1,12 @@
-// CMS-style Skills Collection — Yan Phayu's learned skills (add, edit, or reorder anytime).
+// Fallback & seed-matching Skills Collection — live edits come from the Laravel API (/api/skills).
+export {
+  SKILL_GLYPH_CATEGORIES,
+  SKILL_GLYPH_MAP,
+  SKILL_GLYPH_OPTIONS,
+} from './skillGlyphs.js';
+
+export const SKILL_CATEGORY_OPTIONS = ['Language', 'Frontend', 'Backend', 'Database', 'Tools'];
+
 export const SKILLS_COLLECTION = [
   {
     id: 'c',

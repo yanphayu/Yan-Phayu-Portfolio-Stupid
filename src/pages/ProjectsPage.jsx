@@ -1,243 +1,118 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { fetchProjects } from '../api/portfolioApi.js';
 import ArrowIcon from '../components/ArrowIcon.jsx';
+import { ProjectArtwork } from '../components/ProjectArtwork.jsx';
+import { PROJECTS_COLLECTION } from '../data/projects.js';
+import { getProjectsStyleMeta } from '../data/projectStyles.js';
 import { useTheme } from '../theme.jsx';
 
-const PROJECTS = [
-  {
-    id: 'liquid-glass-portfolio',
-    num: '01',
-    title: 'Liquid Glass Portfolio',
-    year: '2026',
-    tags: ['WebGL', 'GLSL', 'React'],
-    summary:
-      'Real-time ping-pong FBO liquid-glass refraction, procedural Gold × Silver nebula, and a locked 60fps shader stage.',
-    highlights: [
-      'Custom GLSL liquid-glass hover with curved refraction & Fresnel rim',
-      'Pre-baked periodic FBM noise & low-res nebula FBO for 60fps',
-      'True multi-page zero-scroll architecture with persistent WebGL canvas',
-    ],
-    art: 'rings',
-    githubUrl: 'https://github.com/yanphayu',
-  },
-  {
-    id: 'glsl-shader-lab',
-    num: '02',
-    title: 'GLSL Shader Lab',
-    year: '2026',
-    tags: ['GLSL', 'WebGL', 'Math'],
-    summary:
-      'Interactive playground exploring fluid curl-noise, domain-warped FBM clouds, signed-distance geometry, and optical dispersion.',
-    highlights: [
-      'Real-time fragment shader experiments with live uniform tuning',
-      'Signed-distance precision orbital rings and analytical anti-aliasing',
-      'Zero external 3D engine overhead — pure WebGL 1/2 fundamentals',
-    ],
-    art: 'waves',
-    githubUrl: 'https://github.com/yanphayu',
-  },
-  {
-    id: 'dev-utility-kit',
-    num: '03',
-    title: 'Dev Utility Kit',
-    year: '2026',
-    tags: ['JavaScript', 'Tools'],
-    summary:
-      'Fast, lightweight browser utilities crafted for everyday coding, formatting, and zero-friction unit conversions.',
-    highlights: [
-      'Instant client-side processing with zero page reloads',
-      'Keyboard-first shortcuts designed for daily developer workflows',
-      'Clean minimalist interface focused on speed and clarity',
-    ],
-    art: 'grid',
-    githubUrl: 'https://github.com/yanphayu',
-  },
-  {
-    id: 'study-flow',
-    num: '04',
-    title: 'Study Flow Dial',
-    year: '2026',
-    tags: ['React', 'Productivity'],
-    summary:
-      'Distraction-free focus timer and session tracker designed around CS coursework, algorithms practice, and deep coding sprints.',
-    highlights: [
-      'Tactile circular dial display with calm visual pacing',
-      'Lightweight session history stored locally in the browser',
-      'Built to stay out of the way during long study blocks',
-    ],
-    art: 'dial',
-    githubUrl: 'https://github.com/yanphayu',
-  },
-  {
-    id: 'fintrack-sandbox',
-    num: '05',
-    title: 'FinTrack Sandbox',
-    year: '2026',
-    tags: ['React', 'Fintech UI'],
-    summary:
-      'Clean financial calculator and personal ledger interface inspired by modern digital banking systems and data clarity.',
-    highlights: [
-      'Real-time interest, savings, and cash-flow projections',
-      'Clear numeric hierarchy inspired by modern banking dashboards',
-      'Responsive non-cluttered layout built with modular React state',
-    ],
-    art: 'bars',
-    githubUrl: 'https://github.com/yanphayu',
-  },
-  {
-    id: 'micro-tools-vault',
-    num: '06',
-    title: 'Micro-Tools Vault',
-    year: '2026',
-    tags: ['Web', 'Creative Coding'],
-    summary:
-      'An evolving collection of small, fun, and genuinely useful browser tools built from scratch to solve everyday problems.',
-    highlights: [
-      'Focused single-purpose micro-apps that load instantly',
-      'Combines playful interactive details with practical utility',
-      'Continuously growing alongside ongoing CS studies at RUPP',
-    ],
-    art: 'spiral',
-    githubUrl: 'https://github.com/yanphayu',
-  },
-];
-
-function ProjectArtwork({ type, id, isLight = false }) {
-  const gradId = `gs-${id}`;
-  const stop1 = isLight ? '#ffffff' : '#e2e8f4';
-  const stop2 = isLight ? '#cde3fc' : '#f5e6c4';
-  const stop3 = isLight ? '#78b0f2' : '#f4be4c';
-  const dotMain = isLight ? '#9ac6fa' : '#f4be4c';
-  const dotAlt = isLight ? '#ffffff' : '#e6ecf6';
-  const glow1 = isLight ? '#5a98e6' : '#f4be4c';
-  const glow2 = isLight ? '#9ac4f5' : '#d8e2f0';
-  const glowEnd = isLight ? '#0c1a30' : '#060608';
-
-  return (
-    <svg className="spiral-art" viewBox="0 0 480 300" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={gradId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="480" y2="300">
-          <stop offset="0%" stopColor={stop1} stopOpacity="0.96" />
-          <stop offset="50%" stopColor={stop2} stopOpacity="0.90" />
-          <stop offset="100%" stopColor={stop3} stopOpacity="0.96" />
-        </linearGradient>
-        <radialGradient id={`${gradId}-glow`} cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stopColor={glow1} stopOpacity={isLight ? '0.24' : '0.22'} />
-          <stop offset="55%" stopColor={glow2} stopOpacity="0.06" />
-          <stop offset="100%" stopColor={glowEnd} stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      <rect width="480" height="300" fill={`url(#${gradId}-glow)`} />
-
-      {type === 'rings' && (
-        <g stroke={`url(#${gradId})`}>
-          <circle cx="240" cy="150" r="108" strokeWidth="1" strokeOpacity="0.35" strokeDasharray="4 6" />
-          <circle cx="240" cy="150" r="78" strokeWidth="1.4" strokeOpacity="0.85" />
-          <circle cx="240" cy="150" r="46" strokeWidth="1" strokeOpacity="0.55" />
-          <ellipse cx="240" cy="150" rx="138" ry="44" strokeWidth="1" strokeOpacity="0.45" transform="rotate(-18 240 150)" />
-          <circle cx="312" cy="120" r="4" fill={dotMain} stroke="none" />
-          <circle cx="168" cy="180" r="3" fill={dotAlt} stroke="none" />
-        </g>
-      )}
-
-      {type === 'waves' && (
-        <g stroke={`url(#${gradId})`} strokeWidth="1.2">
-          {[0, 1, 2, 3, 4, 5, 6].map((k) => (
-            <path
-              key={k}
-              d={`M -20 ${95 + k * 18} C 110 ${50 + k * 14}, 210 ${225 - k * 10}, 340 ${110 + k * 12} S 450 ${195 - k * 8}, 500 ${120 + k * 14}`}
-              strokeOpacity={0.22 + k * 0.1}
-            />
-          ))}
-        </g>
-      )}
-
-      {type === 'grid' && (
-        <g stroke={`url(#${gradId})`}>
-          {[80, 160, 240, 320, 400].map((x) => (
-            <line key={x} x1={x} y1="30" x2={x} y2="270" strokeWidth="0.8" strokeOpacity="0.22" />
-          ))}
-          {[70, 150, 230].map((y) => (
-            <line key={y} x1="40" y1={y} x2="440" y2={y} strokeWidth="0.8" strokeOpacity="0.22" />
-          ))}
-          <rect x="160" y="70" width="160" height="160" strokeWidth="1.3" strokeOpacity="0.8" transform="rotate(45 240 150)" />
-          <rect x="195" y="105" width="90" height="90" strokeWidth="1" strokeOpacity="0.55" />
-          <circle cx="240" cy="150" r="4.5" fill={dotMain} stroke="none" />
-        </g>
-      )}
-
-      {type === 'dial' && (
-        <g stroke={`url(#${gradId})`}>
-          <circle cx="240" cy="150" r="96" strokeWidth="1.3" strokeOpacity="0.7" />
-          <circle cx="240" cy="150" r="76" strokeWidth="0.9" strokeOpacity="0.35" strokeDasharray="2 7" />
-          <path d="M 240 54 A 96 96 0 0 1 336 150" strokeWidth="2.4" strokeLinecap="round" />
-          <line x1="240" y1="150" x2="292" y2="108" strokeWidth="1.5" strokeLinecap="round" />
-          <line x1="240" y1="150" x2="240" y2="92" strokeWidth="1" strokeOpacity="0.6" strokeLinecap="round" />
-          <circle cx="240" cy="150" r="5" fill={dotMain} stroke="none" />
-        </g>
-      )}
-
-      {type === 'bars' && (
-        <g stroke={`url(#${gradId})`}>
-          <line x1="65" y1="224" x2="415" y2="224" strokeWidth="1" strokeOpacity="0.35" />
-          {[58, 92, 74, 128, 108, 156, 142, 178].map((h, i) => (
-            <line
-              key={i}
-              x1={100 + i * 40}
-              y1="224"
-              x2={100 + i * 40}
-              y2={224 - h}
-              strokeWidth="2"
-              strokeOpacity={0.3 + i * 0.08}
-              strokeLinecap="round"
-            />
-          ))}
-          <path
-            d="M 100 166 L 140 132 L 180 150 L 220 96 L 260 116 L 300 68 L 340 82 L 380 46"
-            strokeWidth="1.5"
-            strokeOpacity="0.95"
-          />
-          <circle cx="380" cy="46" r="4.5" fill={dotMain} stroke="none" />
-        </g>
-      )}
-
-      {type === 'spiral' && (
-        <g stroke={`url(#${gradId})`} strokeWidth="1.3">
-          <path
-            d="M 240 150 m 0 -10 a 10 10 0 1 1 -10 10 a 20 20 0 1 1 20 20 a 36 36 0 1 1 -36 -36 a 58 58 0 1 1 58 58 a 88 88 0 1 1 -88 -88 a 124 124 0 0 1 138 78"
-            strokeOpacity="0.88"
-            strokeLinecap="round"
-          />
-          <circle cx="240" cy="150" r="3.5" fill={dotMain} stroke="none" />
-          <circle cx="322" cy="130" r="3" fill={dotAlt} stroke="none" />
-        </g>
-      )}
-    </svg>
-  );
-}
+export { ProjectArtwork };
 
 function wrapIndex(i, n) {
   return ((i % n) + n) % n;
 }
 
-export default function ProjectsPage() {
+export default function ProjectsPage({ projectsStyle = 'spiral' }) {
   const { theme } = useTheme();
   const isLight = theme === 'sapphire';
-  const N = PROJECTS.length;
+  const styleMeta = getProjectsStyleMeta(projectsStyle);
+  const activeStyle = styleMeta.id;
+  const activeStyleRef = useRef(activeStyle);
+  const [projects, setProjects] = useState(PROJECTS_COLLECTION);
+  const N = projects.length;
   const stageRef = useRef(null);
   const itemRefs = useRef([]);
+  const innerItemRefs = useRef([]);
+  const outerClipRef = useRef(null);
+  const innerClipRef = useRef(null);
+  const detailFrameRef = useRef(null);
+  const morphFromRef = useRef(null);
   const progressRef = useRef(0);
   const targetRef = useRef(0);
+  const zoomRef = useRef(0);
+  const zoomTargetRef = useRef(0);
   const snapTimerRef = useRef(0);
   const dragRef = useRef({ active: false, startX: 0, startY: 0, startTarget: 0, moved: false });
 
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
+  const [inspectWall, setInspectWall] = useState(null); // null | 'outer' | 'inner'
+  const inspectWallRef = useRef(null);
   const [selectedIndex, setSelectedIndex] = useState(null);
   const selectedRef = useRef(null);
+  const innerOffset = Math.round(N * 0.5);
+
+  useEffect(() => {
+    activeStyleRef.current = activeStyle;
+    if (activeStyle !== 'museum-rotunda') {
+      setInspectWall(null);
+      zoomRef.current = 0;
+      zoomTargetRef.current = 0;
+      window.__ypSetProjectsCamera?.(0, 0);
+    }
+  }, [activeStyle]);
+
+  useEffect(() => {
+    let active = true;
+    fetchProjects()
+      .then((remote) => {
+        if (active && Array.isArray(remote) && remote.length > 0) {
+          setProjects(remote);
+          setActiveIndex((prev) => (prev < remote.length ? prev : 0));
+          setSelectedIndex((prev) => (prev !== null && prev < remote.length ? prev : null));
+        }
+      })
+      .catch(() => {
+        // Fallback smoothly to bundled projects if API server is offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     selectedRef.current = selectedIndex;
+  }, [selectedIndex]);
+
+  useEffect(() => {
+    inspectWallRef.current = inspectWall;
+    zoomTargetRef.current = inspectWall === 'inner' ? -1 : inspectWall === 'outer' ? 1 : 0;
+    wakeSpiralRef.current();
+  }, [inspectWall]);
+
+  // Smooth shared-element FLIP morph from the focused 3D plate into the left Detail artwork column
+  useLayoutEffect(() => {
+    if (selectedIndex === null) return undefined;
+    const fromRect = morphFromRef.current;
+    const el = detailFrameRef.current;
+    morphFromRef.current = null;
+    if (!fromRect || !el) return undefined;
+
+    const toRect = el.getBoundingClientRect();
+    if (!toRect.width || !toRect.height) return undefined;
+
+    const dx = fromRect.left + fromRect.width * 0.5 - (toRect.left + toRect.width * 0.5);
+    const dy = fromRect.top + fromRect.height * 0.5 - (toRect.top + toRect.height * 0.5);
+    const sx = Math.max(0.25, fromRect.width / toRect.width);
+    const sy = Math.max(0.25, fromRect.height / toRect.height);
+
+    el.style.transition = 'none';
+    el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+    // Force style flush so the browser animates from the exact plate rect into the detail column
+    el.getBoundingClientRect();
+    el.style.transition = 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)';
+    el.style.transform = 'translate3d(0, 0, 0) scale(1, 1)';
+
+    const clearTimer = window.setTimeout(() => {
+      if (el) {
+        el.style.transition = '';
+        el.style.transform = '';
+      }
+    }, 520);
+
+    return () => {
+      window.clearTimeout(clearTimer);
+    };
   }, [selectedIndex]);
 
   const scheduleSnap = useCallback(() => {
@@ -255,18 +130,23 @@ export default function ProjectsPage() {
       targetRef.current = nextTarget;
       wakeSpiralRef.current();
       if (selectedRef.current !== null) {
-        setSelectedIndex(wrapIndex(nextTarget, N));
+        const isInnerDetail =
+          activeStyleRef.current === 'museum-rotunda' && inspectWallRef.current === 'inner';
+        const nextSelected = isInnerDetail
+          ? wrapIndex(nextTarget - innerOffset, N)
+          : wrapIndex(nextTarget, N);
+        setSelectedIndex(nextSelected);
       }
     },
-    [N]
+    [N, innerOffset]
   );
 
   const focusIndex = useCallback(
-    (idx) => {
+    (targetMod) => {
       window.clearTimeout(snapTimerRef.current);
       const cur = Math.round(targetRef.current);
       const curMod = wrapIndex(cur, N);
-      let diff = idx - curMod;
+      let diff = targetMod - curMod;
       if (diff > N / 2) diff -= N;
       if (diff < -N / 2) diff += N;
       targetRef.current = cur + diff;
@@ -276,23 +156,46 @@ export default function ProjectsPage() {
   );
 
   const handlePlateClick = useCallback(
-    (idx) => {
+    (idx, wall = 'outer') => {
       if (dragRef.current.moved) return;
+      if (activeStyleRef.current === 'museum-rotunda') {
+        const isInner = wall === 'inner';
+        const relWall = isInner
+          ? ((idx - progressRef.current + innerOffset) % N + N + N * 0.5) % N - N * 0.5
+          : ((idx - progressRef.current) % N + N + N * 0.5) % N - N * 0.5;
+        const targetMod = isInner ? wrapIndex(idx + innerOffset, N) : idx;
+
+        if (inspectWallRef.current === wall && Math.abs(relWall) < 0.35) {
+          const el = isInner ? innerItemRefs.current[idx] : itemRefs.current[idx];
+          if (el) morphFromRef.current = el.getBoundingClientRect();
+          focusIndex(targetMod);
+          setSelectedIndex(idx);
+        } else {
+          focusIndex(targetMod);
+          setInspectWall(wall);
+        }
+        return;
+      }
+
       const rel = ((idx - progressRef.current) % N + N + N * 0.5) % N - N * 0.5;
       if (Math.abs(rel) < 0.35) {
+        const el = itemRefs.current[idx];
+        if (el) morphFromRef.current = el.getBoundingClientRect();
         focusIndex(idx);
         setSelectedIndex(idx);
       } else {
         focusIndex(idx);
       }
     },
-    [N, focusIndex]
+    [N, innerOffset, focusIndex]
   );
 
   // On-demand 60fps 3D Spiral Gallery loop (sleeps completely at rest for zero idle CPU/GPU work!)
   const wakeSpiralRef = useRef(() => {});
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    itemRefs.current.length = N;
+    innerItemRefs.current.length = N;
     let rafId = 0;
     let running = false;
     let last = 0;
@@ -301,34 +204,337 @@ export default function ProjectsPage() {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const isMobile = w < 720;
-      const rx = isMobile ? Math.min(w * 0.42, 185) : Math.min(w * 0.255, h * 0.44, 335);
-      const ry = isMobile ? Math.min(h * 0.125, 94) : Math.min(h * 0.115, 92);
-      const rz = isMobile ? 210 : 250;
-      const angleStep = 0.86;
+      const style = activeStyleRef.current;
+
+      if (style === 'museum-rotunda') {
+        // Synchronized pinhole 3D projection matching SPIRAL_BG_FS Mode 6
+        // Responsive aspect adaptation keeps both walls framed cleanly on desktop, tablet, and phone portrait
+        const aspect = w / Math.max(1, h);
+        const narrow = Math.max(0, Math.min(1, (1.35 - aspect) / 0.85));
+        const focal = 1.08 + (0.64 - 1.08) * narrow;
+        const yawWalk = -2.06 - 0.14 * narrow;
+
+        // Signed zoom: 0 = walk-round corridor, +1 = focus RIGHT outer wall (R=4.60), -1 = focus LEFT inner column (R=2.25)
+        const signedZoom = zoomRef.current;
+        const outZoom = Math.max(0, signedZoom);
+        const inZoom = Math.max(0, -signedZoom);
+        const rOut = 4.6;
+        const rInSurf = 2.25;
+        const camR = 3.22 + (2.48 - 3.22) * outZoom + (4.18 - 3.22) * inZoom;
+        const yaw = yawWalk + -yawWalk * outZoom + (-Math.PI - yawWalk) * inZoom;
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+        const focalPx = focal * h;
+        const angleStepWalk = 0.28 + 0.2 * narrow;
+        const angleStepFocus = 0.34;
+        const angleStep = angleStepWalk + (angleStepFocus - angleStepWalk) * outZoom;
+        const basePhi = (-1.22 - 0.12 * narrow) * (1 - outZoom);
+        const plateY = 0.08 - 0.02 * narrow;
+        const outerScaleCoeff = 1.98 + 1.12 * narrow;
+        const outerScaleMax = 0.94 + 0.04 * narrow;
+
+        // Exact sub-pixel screen X of BOTH vertical silhouettes of the curved left inner column
+        const alphaSil = Math.asin(Math.min(0.99, rInSurf / camR));
+        const deltaRight = -(Math.PI - alphaSil) - yaw;
+        const deltaLeft = -(Math.PI + alphaSil) - yaw;
+        const colRightX =
+          deltaRight < -1.32
+            ? -w
+            : deltaRight > 1.32
+              ? w * 2
+              : w * 0.5 + Math.tan(deltaRight) * focalPx;
+        const colLeftX =
+          deltaLeft < -1.32
+            ? -w
+            : deltaLeft > 1.32
+              ? w * 2
+              : w * 0.5 + Math.tan(deltaLeft) * focalPx;
+
+        const outerFadeInZoom = Math.max(0, 1 - inZoom * 2.2);
+        const innerFadeOutZoom = Math.max(0, 1 - outZoom * 2.1);
+
+        if (outerClipRef.current) {
+          if (outerFadeInZoom <= 0.01) {
+            outerClipRef.current.style.clipPath = 'inset(0 100% 0 0)';
+          } else {
+            const leftClip = Math.max(0, Math.min(w, colRightX));
+            outerClipRef.current.style.clipPath =
+              leftClip > 1 ? `inset(0 0 0 ${leftClip.toFixed(1)}px)` : 'none';
+          }
+        }
+        if (innerClipRef.current) {
+          if (innerFadeOutZoom <= 0.01 || colRightX <= 1 || colLeftX >= w - 1) {
+            innerClipRef.current.style.clipPath = 'inset(0 100% 0 0)';
+          } else {
+            const leftClip = Math.max(0, Math.min(w, colLeftX));
+            const rightClip = Math.max(0, Math.min(w, w - colRightX));
+            innerClipRef.current.style.clipPath =
+              leftClip > 1 || rightClip > 1
+                ? `inset(0 ${rightClip.toFixed(1)}px 0 ${leftClip.toFixed(1)}px)`
+                : 'none';
+          }
+        }
+
+        window.__ypSetProjectsCamera?.(progressRef.current * angleStep, signedZoom);
+
+        for (let i = 0; i < N; i++) {
+          const el = itemRefs.current[i];
+          if (!el) continue;
+
+          if (outerFadeInZoom <= 0.01) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+            if (el.dataset.active !== 'false') el.dataset.active = 'false';
+            continue;
+          }
+
+          const rel = ((i - progressRef.current) % N + N + N * 0.5) % N - N * 0.5;
+          const phi = basePhi - rel * angleStep;
+
+          const wx = Math.sin(phi) * rOut;
+          const wz = Math.cos(phi) * rOut;
+          const vx = wx;
+          const vy = plateY - 0.04;
+          const vz = wz - camR;
+
+          // World -> Camera space (matching GLSL rotY(yaw))
+          const cx = vx * cy - vz * sy;
+          const cz = vx * sy + vz * cy;
+
+          if (cz < 0.65) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+            continue;
+          }
+
+          const sx = (cx / cz) * focalPx;
+          const syPx = -(vy / cz) * focalPx;
+
+          // Wall inward normal -> exact CSS rotateY so every plate hugs the curved museum wall
+          const nwx = -Math.sin(phi);
+          const nwz = -Math.cos(phi);
+          const ncx = nwx * cy - nwz * sy;
+          const ncz = nwx * sy + nwz * cy;
+          const rawRotY = Math.atan2(ncx, -ncz) * (180 / Math.PI);
+          const rotY = Math.max(-72, Math.min(72, rawRotY));
+
+          const scaleBase = outerScaleCoeff / cz;
+          const scale = Math.max(0.32, Math.min(outerScaleMax, scaleBase));
+
+          // Outer plates are physically clipped behind the left column edge by outerClipRef; keep Look-Closer fades symmetrical
+          const edgeCoord = outZoom > 0.01 ? Math.abs(sx) * outZoom + sx * (1 - outZoom) : sx;
+          const edgeFade = 1 - Math.max(0, Math.min(1, (edgeCoord - w * (0.54 + 0.22 * outZoom)) / 160));
+          const distFade = Math.max(0.32, Math.min(1, 1.38 - cz * 0.11));
+          const opacity = Math.max(0, Math.min(1, edgeFade * distFade * outerFadeInZoom));
+          const zIndex = Math.round(220 - cz * 26);
+
+          el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${sx.toFixed(1)}px, ${syPx.toFixed(1)}px, 0) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+          el.style.opacity = opacity.toFixed(3);
+          el.style.zIndex = String(zIndex);
+          const isFocused = outZoom > 0.55 && Math.abs(rel) < 0.35;
+          const isActive = isFocused ? 'true' : 'false';
+          if (el.dataset.active !== isActive) el.dataset.active = isActive;
+          const isBehindColumn = w * 0.5 + sx < colRightX - 24;
+          const canClick = opacity > 0.16 && !isBehindColumn ? 'auto' : 'none';
+          if (el.style.pointerEvents !== canClick) el.style.pointerEvents = canClick;
+        }
+
+        // Companion plates mounted flush along the LEFT curved inner column wall (R_in = 2.25)
+        // Clipped strictly at [colLeftX, colRightX] by innerClipRef so edges never poke past either curved column corner!
+        const rIn = 2.255;
+        const innerStepWalk = 0.38 + 0.1 * narrow;
+        const innerStepFocus = 0.62 + 0.16 * narrow;
+        const innerStep = innerStepWalk + (innerStepFocus - innerStepWalk) * inZoom;
+        const basePhiIn = (-0.32 - 0.1 * narrow) * (1 - inZoom);
+        const innerScaleCoeff = 1.08 + 0.14 * narrow + (0.68 + 0.24 * narrow) * inZoom;
+        const innerScaleMax = 0.94 + 0.04 * narrow;
+
+        for (let i = 0; i < N; i++) {
+          const el = innerItemRefs.current[i];
+          if (!el) continue;
+
+          if (innerFadeOutZoom <= 0.01 || colRightX <= 1) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+            if (el.dataset.active !== 'false') el.dataset.active = 'false';
+            continue;
+          }
+
+          const relIn = ((i - progressRef.current + innerOffset) % N + N + N * 0.5) % N - N * 0.5;
+          const phiIn = basePhiIn - relIn * innerStep;
+
+          const wx = Math.sin(phiIn) * rIn;
+          const wz = Math.cos(phiIn) * rIn;
+          const vx = wx;
+          const vy = plateY - 0.04;
+          const vz = wz - camR;
+
+          const cx = vx * cy - vz * sy;
+          const cz = vx * sy + vz * cy;
+
+          // Outward column surface normal
+          const nwx = Math.sin(phiIn);
+          const nwz = Math.cos(phiIn);
+          const ncx = nwx * cy - nwz * sy;
+          const ncz = nwx * sy + nwz * cy;
+
+          // True geometric cylinder backface cull: normal dot vector-to-camera = camR*cos(phiIn) - rIn
+          const distCam = Math.hypot(vx, vz);
+          const cosIncidence = (camR * Math.cos(phiIn) - rIn) / Math.max(0.001, distCam);
+
+          // Cull plates once they have wrapped past the true cylinder tangent horizon onto the back face
+          if (cz < 0.48 || cosIncidence <= 0.015) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+            if (el.dataset.active !== 'false') el.dataset.active = 'false';
+            continue;
+          }
+
+          const sx = (cx / cz) * focalPx;
+          const syPx = -(vy / cz) * focalPx;
+          // True cylinder tangent foreshortening so the frame curves naturally into both column corners
+          const rawRotY = Math.atan2(ncx, Math.max(0.06, -ncz)) * (180 / Math.PI);
+          const rotY = Math.max(-78, Math.min(78, rawRotY));
+          const scale = Math.max(0.32, Math.min(innerScaleMax, innerScaleCoeff / cz));
+
+          // Keep solid museum contrast across the entire column face; only fade gently at the true tangent crease
+          const wrapFade = Math.min(1, Math.max(0, (cosIncidence - 0.015) / 0.085));
+          const sideEdgeFade = 1 - Math.max(0, Math.min(1, (Math.abs(sx) - w * 0.62) / 140));
+          const opacity = Math.max(0, Math.min(1, wrapFade * sideEdgeFade * innerFadeOutZoom));
+          const zIndex = Math.round(250 - cz * 26);
+
+          el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${sx.toFixed(1)}px, ${syPx.toFixed(1)}px, 0) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+          el.style.opacity = opacity.toFixed(3);
+          el.style.zIndex = String(zIndex);
+          const isFocused = inZoom > 0.55 && Math.abs(relIn) < 0.35;
+          const isActive = isFocused ? 'true' : 'false';
+          if (el.dataset.active !== isActive) el.dataset.active = isActive;
+          const screenX = w * 0.5 + sx;
+          const isOutsideColumn = screenX > colRightX + 20 || screenX < colLeftX - 20;
+          const canClick = opacity > 0.18 && !isOutsideColumn ? 'auto' : 'none';
+          if (el.style.pointerEvents !== canClick) el.style.pointerEvents = canClick;
+        }
+        return;
+      }
 
       for (let i = 0; i < N; i++) {
         const el = itemRefs.current[i];
         if (!el) continue;
 
-        let rel = ((i - progressRef.current) % N + N + N * 0.5) % N - N * 0.5;
-        const theta = rel * angleStep;
-        const cosT = Math.cos(theta);
-        const sinT = Math.sin(theta);
+        const rel = ((i - progressRef.current) % N + N + N * 0.5) % N - N * 0.5;
+        const absRel = Math.abs(rel);
 
-        const x = sinT * rx;
-        const y = rel * ry - (1 - cosT) * (isMobile ? 12 : 16);
-        const z = (cosT + 1) * (rz * 0.5) + 14;
-        const rotY = -theta * (isMobile ? 26 : 31);
-        const rotZ = -rel * (isMobile ? 3.4 : 4.0);
-        const frontness = Math.max(0, (cosT + 1) * 0.5);
-        const scale = isMobile ? 0.54 + 0.28 * frontness : 0.5 + 0.26 * frontness;
-        const opacity = Math.max(0.08, Math.pow(frontness, 1.38));
-        const zIndex = Math.round(100 + cosT * 50);
+        let x = 0;
+        let y = 0;
+        let z = 0;
+        let rotX = 0;
+        let rotY = 0;
+        let rotZ = 0;
+        let scale = 0.76;
+        let opacity = 1;
+        let zIndex = 100;
 
-        el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        if (style === 'spiral') {
+          const rx = isMobile ? Math.min(w * 0.42, 185) : Math.min(w * 0.255, h * 0.44, 335);
+          const ry = isMobile ? Math.min(h * 0.125, 94) : Math.min(h * 0.115, 92);
+          const rz = isMobile ? 210 : 250;
+          const theta = rel * 0.86;
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+          const frontness = Math.max(0, (cosT + 1) * 0.5);
+
+          x = sinT * rx;
+          y = rel * ry - (1 - cosT) * (isMobile ? 12 : 16);
+          z = (cosT + 1) * (rz * 0.5) + 14;
+          rotY = -theta * (isMobile ? 26 : 31);
+          rotZ = -rel * (isMobile ? 3.4 : 4.0);
+          scale = isMobile ? 0.54 + 0.28 * frontness : 0.5 + 0.26 * frontness;
+          opacity = Math.max(0.08, Math.pow(frontness, 1.38));
+          zIndex = Math.round(100 + cosT * 50);
+        } else if (style === 'prism-deck') {
+          // 1. Prism Horizon Deck — Symmetrical 3D Coverflow Stage
+          const sgn = rel === 0 ? 0 : rel > 0 ? 1 : -1;
+          const baseSpread = isMobile ? Math.min(w * 0.34, 150) : Math.min(w * 0.21, 260);
+          const extraSpread = isMobile ? Math.min(w * 0.16, 68) : Math.min(w * 0.115, 138);
+          const focus = Math.max(0, 1 - absRel * 0.38);
+
+          x = sgn * (Math.min(absRel, 1) * baseSpread + Math.max(0, absRel - 1) * extraSpread);
+          y = Math.min(absRel, 2.2) * (isMobile ? 6 : 8);
+          z = focus * (isMobile ? 160 : 220);
+          rotY = -sgn * Math.min(48, Math.pow(absRel, 0.78) * (isMobile ? 32 : 38));
+          scale = (isMobile ? 0.54 : 0.52) + 0.3 * Math.pow(focus, 1.15);
+          opacity = Math.max(0.1, Math.pow(focus, 1.32));
+          zIndex = Math.round(150 - absRel * 28);
+        } else if (style === 'architect-planes') {
+          // 2. Architectural Planes — Diagonal Isometric 3D Depth Cascade
+          const stepX = isMobile ? Math.min(w * 0.26, 108) : Math.min(w * 0.165, 205);
+          const stepY = isMobile ? Math.min(h * 0.11, 74) : Math.min(h * 0.115, 86);
+          const focus = Math.max(0, 1 - absRel * 0.36);
+
+          x = rel * stepX;
+          y = -rel * stepY;
+          z = 210 - absRel * (isMobile ? 85 : 105);
+          rotY = (isMobile ? -14 : -20) - rel * 4.5;
+          rotX = 5.5;
+          rotZ = -1.8;
+          scale = (isMobile ? 0.52 : 0.50) + 0.31 * Math.pow(focus, 1.1);
+          opacity = Math.max(0.09, Math.pow(focus, 1.35));
+          zIndex = Math.round(150 - absRel * 28);
+        } else if (style === 'celestial-arc') {
+          // 3. Celestial Ring Stage — Wide Sweeping 3D Amphitheater Arc
+          const theta = rel * (isMobile ? 0.68 : 0.62);
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+          const frontness = Math.max(0, (cosT + 1) * 0.5);
+          const rx = isMobile ? Math.min(w * 0.48, 210) : Math.min(w * 0.355, 430);
+          const ry = isMobile ? Math.min(h * 0.13, 86) : Math.min(h * 0.145, 110);
+
+          x = sinT * rx;
+          y = (1 - cosT) * -ry + (isMobile ? 16 : 22);
+          z = frontness * (isMobile ? 190 : 250);
+          rotY = -theta * (isMobile ? 34 : 42);
+          rotX = (1 - frontness) * 10;
+          scale = (isMobile ? 0.5 : 0.48) + 0.32 * Math.pow(frontness, 1.2);
+          opacity = Math.max(0.08, Math.pow(frontness, 1.4));
+          zIndex = Math.round(100 + cosT * 55);
+        } else if (style === 'liquid-ribbon') {
+          // 4. Liquid Silk Wave — Undulating 3D Sinusoidal Wave Ribbon
+          const stepX = isMobile ? Math.min(w * 0.38, 165) : Math.min(w * 0.22, 265);
+          const ampY = isMobile ? Math.min(h * 0.12, 82) : Math.min(h * 0.145, 108);
+          const focus = Math.max(0, 1 - absRel * 0.36);
+
+          x = rel * stepX;
+          y = Math.sin(rel * 1.35) * ampY;
+          z = (Math.cos(rel * 0.95) + 1) * (isMobile ? 80 : 115) + 20;
+          rotY = -Math.sin(rel * 1.1) * (isMobile ? 20 : 26);
+          rotX = -Math.sin(rel * 1.35) * 6;
+          rotZ = Math.cos(rel * 1.35) * (isMobile ? 4.5 : 6.2);
+          scale = (isMobile ? 0.54 : 0.52) + 0.28 * Math.pow(focus, 1.1);
+          opacity = Math.max(0.1, Math.pow(focus, 1.3));
+          zIndex = Math.round(150 - absRel * 26);
+        } else {
+          // 5. Tesla Arc Field — Electromagnetic 3D Levitation Stage along charged polarity rail
+          const sgn = rel === 0 ? 0 : rel > 0 ? 1 : -1;
+          const focus = Math.max(0, 1 - absRel * 0.34);
+          const spanX = isMobile ? Math.min(w * 0.38, 165) : Math.min(w * 0.23, 285);
+          const levY = isMobile ? Math.min(h * 0.095, 64) : Math.min(h * 0.11, 82);
+
+          x = rel * spanX;
+          y = Math.sin(rel * 1.95) * levY;
+          z = focus * (isMobile ? 200 : 275) + (1 - focus) * 24;
+          rotY = -sgn * Math.min(34, absRel * (isMobile ? 20 : 24));
+          rotX = -Math.sin(rel * 1.95) * 8;
+          rotZ = Math.sin(rel * 2.1) * (isMobile ? 3.5 : 4.8);
+          scale = (isMobile ? 0.52 : 0.50) + 0.32 * Math.pow(focus, 1.12);
+          opacity = Math.max(0.12, Math.pow(focus, 1.25));
+          zIndex = Math.round(150 - absRel * 26);
+        }
+
+        el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
         el.style.opacity = opacity.toFixed(3);
         el.style.zIndex = String(zIndex);
-        const isActive = Math.abs(rel) < 0.35 ? 'true' : 'false';
+        if (el.style.pointerEvents !== 'auto') el.style.pointerEvents = 'auto';
+        const isActive = absRel < 0.35 ? 'true' : 'false';
         if (el.dataset.active !== isActive) el.dataset.active = isActive;
       }
     };
@@ -338,12 +544,20 @@ export default function ProjectsPage() {
       last = now;
 
       const diff = targetRef.current - progressRef.current;
-      let settled = false;
+      const zDiff = zoomTargetRef.current - zoomRef.current;
+      let settled = true;
       if (Math.abs(diff) < 0.0008 && !dragRef.current.active) {
         progressRef.current = targetRef.current;
-        settled = true;
       } else {
         progressRef.current += diff * Math.min(1, 0.14 * dt);
+        settled = false;
+      }
+
+      if (Math.abs(zDiff) < 0.0008) {
+        zoomRef.current = zoomTargetRef.current;
+      } else {
+        zoomRef.current += zDiff * Math.min(1, 0.13 * dt);
+        settled = false;
       }
 
       const nearest = wrapIndex(Math.round(progressRef.current), N);
@@ -381,7 +595,7 @@ export default function ProjectsPage() {
       window.removeEventListener('resize', onResize);
       window.clearTimeout(snapTimerRef.current);
     };
-  }, [N]);
+  }, [projects, N, innerOffset, activeStyle]);
 
   // Mouse wheel, drag/swipe, and keyboard interactions
   useEffect(() => {
@@ -398,9 +612,14 @@ export default function ProjectsPage() {
     };
 
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && selectedRef.current !== null) {
-        e.preventDefault();
-        setSelectedIndex(null);
+      if (e.key === 'Escape') {
+        if (selectedRef.current !== null) {
+          e.preventDefault();
+          setSelectedIndex(null);
+        } else if (inspectWallRef.current !== null) {
+          e.preventDefault();
+          setInspectWall(null);
+        }
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         e.preventDefault();
         stepTo(1);
@@ -409,7 +628,18 @@ export default function ProjectsPage() {
         stepTo(-1);
       } else if (e.key === 'Enter' && selectedRef.current === null) {
         e.preventDefault();
-        setSelectedIndex(activeIndexRef.current);
+        if (activeStyleRef.current === 'museum-rotunda' && inspectWallRef.current === null) {
+          setInspectWall('outer');
+        } else {
+          const isInner =
+            activeStyleRef.current === 'museum-rotunda' && inspectWallRef.current === 'inner';
+          const idx = isInner
+            ? wrapIndex(activeIndexRef.current - innerOffset, N)
+            : activeIndexRef.current;
+          const el = isInner ? innerItemRefs.current[idx] : itemRefs.current[idx];
+          if (el) morphFromRef.current = el.getBoundingClientRect();
+          setSelectedIndex(idx);
+        }
       }
     };
 
@@ -460,57 +690,142 @@ export default function ProjectsPage() {
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [scheduleSnap, stepTo]);
+  }, [N, innerOffset, scheduleSnap, stepTo]);
 
-  const current = PROJECTS[activeIndex];
-  const selected = selectedIndex !== null ? PROJECTS[selectedIndex] : null;
+  const current = projects[activeIndex] || projects[0];
+  const selected =
+    selectedIndex !== null && selectedIndex < projects.length ? projects[selectedIndex] : null;
+
+  const isRotunda = activeStyle === 'museum-rotunda';
+  const isLookingCloser = isRotunda && inspectWall !== null;
 
   return (
     <main
       ref={stageRef}
-      className={`projects-page${selected ? ' has-detail' : ''}`}
-      aria-label="Projects Spiral Gallery"
+      className={`projects-page projects-page--${activeStyle}${isLookingCloser ? ' is-inspecting' : ''}${selected ? ' has-detail' : ''}`}
+      data-projects-style={activeStyle}
+      data-inspect-wall={inspectWall || ''}
+      aria-label={`Projects ${styleMeta.name}`}
+      onClick={(e) => {
+        if (
+          isLookingCloser &&
+          !selected &&
+          !dragRef.current.moved &&
+          !e.target.closest('.spiral-plate, button, a')
+        ) {
+          setInspectWall(null);
+        }
+      }}
     >
-      <div className="spiral-header">
-        <span>Selected Works</span>
-      </div>
+      {!isRotunda && (
+        <div className="spiral-header">
+          <span>Selected Works</span>
+        </div>
+      )}
 
       <div className="spiral-viewport" aria-hidden={Boolean(selected)}>
-        <div className="spiral-track">
-          {PROJECTS.map((project, idx) => (
-            <article
-              key={project.id}
-              ref={(el) => {
-                itemRefs.current[idx] = el;
-              }}
-              className="spiral-plate"
-              onClick={() => handlePlateClick(idx)}
-            >
-              <div className="spiral-plate-visual">
-                <ProjectArtwork type={project.art} id={project.id} isLight={isLight} />
-                <span className="spiral-plate-num">{project.num}</span>
-                <span className="spiral-plate-year">{project.year}</span>
-                <span className="spiral-plate-inspect" aria-hidden="true">
-                  <span>View Detail</span>
-                  <ArrowIcon dir="upRight" size={11} />
-                </span>
+        {isRotunda ? (
+          <>
+            <div ref={outerClipRef} className="rotunda-wall-clip rotunda-wall-clip--outer">
+              <div className="spiral-track">
+                {projects.map((project, idx) => (
+                  <article
+                    key={project.slug || project.id}
+                    ref={(el) => {
+                      itemRefs.current[idx] = el;
+                    }}
+                    className="spiral-plate"
+                    onClick={() => handlePlateClick(idx, 'outer')}
+                  >
+                    <div className="spiral-plate-visual">
+                      <ProjectArtwork
+                        type={project.art}
+                        id={project.slug || project.id}
+                        isLight={isLight}
+                      />
+                      <span className="spiral-plate-num">{project.num}</span>
+                      <span className="spiral-plate-year">{project.year}</span>
+                    </div>
+                    <div className="spiral-plate-foot">
+                      <h2 className="spiral-plate-title">{project.title}</h2>
+                      <span className="spiral-plate-tags">{project.tags.join(' · ')}</span>
+                    </div>
+                  </article>
+                ))}
               </div>
-              <div className="spiral-plate-foot">
-                <h2 className="spiral-plate-title">{project.title}</h2>
-                <span className="spiral-plate-tags">{project.tags.join(' · ')}</span>
+            </div>
+            <div ref={innerClipRef} className="rotunda-wall-clip rotunda-wall-clip--inner">
+              <div className="spiral-track">
+                {projects.map((project, idx) => (
+                  <article
+                    key={`${project.slug || project.id}-left`}
+                    ref={(el) => {
+                      innerItemRefs.current[idx] = el;
+                    }}
+                    className="spiral-plate spiral-plate--rotunda-left"
+                    onClick={() => handlePlateClick(idx, 'inner')}
+                  >
+                    <div className="spiral-plate-visual">
+                      <ProjectArtwork
+                        type={project.art}
+                        id={`${project.slug || project.id}-left`}
+                        isLight={isLight}
+                      />
+                      <span className="spiral-plate-num">{project.num}</span>
+                      <span className="spiral-plate-year">{project.year}</span>
+                    </div>
+                    <div className="spiral-plate-foot">
+                      <h2 className="spiral-plate-title">{project.title}</h2>
+                      <span className="spiral-plate-tags">{project.tags.join(' · ')}</span>
+                    </div>
+                  </article>
+                ))}
               </div>
-            </article>
-          ))}
-        </div>
+            </div>
+          </>
+        ) : (
+          <div className="spiral-track">
+            {projects.map((project, idx) => (
+              <article
+                key={project.slug || project.id}
+                ref={(el) => {
+                  itemRefs.current[idx] = el;
+                }}
+                className="spiral-plate"
+                onClick={() => handlePlateClick(idx)}
+              >
+                <div className="spiral-plate-visual">
+                  <ProjectArtwork
+                    type={project.art}
+                    id={project.slug || project.id}
+                    isLight={isLight}
+                  />
+                  <span className="spiral-plate-num">{project.num}</span>
+                  <span className="spiral-plate-year">{project.year}</span>
+                  <span className="spiral-plate-inspect" aria-hidden="true">
+                    <span>View Detail</span>
+                    <ArrowIcon dir="upRight" size={11} />
+                  </span>
+                </div>
+                <div className="spiral-plate-foot">
+                  <h2 className="spiral-plate-title">{project.title}</h2>
+                  <span className="spiral-plate-tags">{project.tags.join(' · ')}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="spiral-micro-hint" aria-hidden={Boolean(selected)}>
-        <span className="spiral-micro-count">
-          {current.num} / {String(N).padStart(2, '0')}
-        </span>
-        <span className="spiral-micro-sep" aria-hidden="true" />
-        <span>Scroll or drag · Click front plate for detail</span>
-      </div>
+      {!isRotunda && (
+        <div className="spiral-micro-hint" aria-hidden={Boolean(selected)}>
+          <span className="spiral-micro-count">
+            {current ? current.num : '00'} / {String(N).padStart(2, '0')}
+          </span>
+          <span className="spiral-micro-sep" aria-hidden="true" />
+          <span>{styleMeta.hint}</span>
+        </div>
+      )}
 
       {selected && (
         <div
@@ -524,7 +839,7 @@ export default function ProjectsPage() {
         >
           <div className="project-detail-layout" key={selected.id}>
             <div className="project-detail-visual">
-              <div className="project-detail-frame">
+              <div ref={detailFrameRef} className="project-detail-frame">
                 <ProjectArtwork type={selected.art} id={`${selected.id}-detail`} isLight={isLight} />
                 <span className="spiral-plate-num">{selected.num}</span>
                 <span className="spiral-plate-year">{selected.year}</span>
@@ -539,7 +854,7 @@ export default function ProjectsPage() {
                   onClick={() => setSelectedIndex(null)}
                 >
                   <ArrowIcon dir="left" size={12} />
-                  <span>Back to Spiral</span>
+                  <span>Back to Projects</span>
                 </button>
                 <span className="spiral-counter">
                   {selected.num} / {String(N).padStart(2, '0')}
